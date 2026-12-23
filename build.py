@@ -11,6 +11,7 @@ Input : data/snake_venom_danger.xlsx  (save it in Excel after editing, so formul
 Output: dist/  - upload this folder to Cloudflare Pages.
 """
 import argparse, csv, html, json, math, re, shutil, sys, time, urllib.parse, urllib.request, warnings
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 try:
@@ -197,10 +198,12 @@ def photos(species, fetch, refresh):
     return cache
 
 def small_photos(src, name):
-    """Two light copies of each photo: a square thumb for the home page snake, and a tile for the gallery."""
+    """Two light copies of each photo: a square thumb for the map, and a tile for the species list."""
     out = Path(name).stem + ".webp"
     with Image.open(src) as im:
         im = ImageOps.exif_transpose(im).convert("RGB")
+        seen = im.convert("L").point(lambda v: 255 * (v > 24)).getbbox()          # trim black bars above and below, if slim
+        if seen and 0 < im.height - (seen[3] - seen[1]) < im.height * .12: im = im.crop((0, seen[1], im.width, seen[3]))
         ImageOps.fit(im, (176, 176), Image.LANCZOS).save(DIST / "photos" / "thumb" / out, quality=72, method=6)
         im.thumbnail((760, 760), Image.LANCZOS)
         im.save(DIST / "photos" / "card" / out, quality=74, method=6)
@@ -252,7 +255,7 @@ HEAD = """<!doctype html>
 <meta name="description" content="{desc}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
 <link rel="stylesheet" href="site.css">
 </head>
 <body data-page="{page}">
@@ -303,7 +306,7 @@ def species_pages(D, photo_info):
                        dim("Encounter", s[12], enc_txt) + dim("Bite propensity", s[13], bite_txt) + dim("Onset", s[14], ons_txt) + dim("Antivenom access", s[15], acc_txt),
                        None if isnum(hr) else "Fewer than three of the four factors are known.")
         comb_txt = "An equal average of Venom Hazard and Human Risk. Always read it with the two scores above." if isnum(comb) else f"Missing: {E(comb)}."
-        comb_card = f'<article class="score comb">{big(comb)}<div class="txt"><h3>Combined</h3><p>{comb_txt}</p></div>{ranked(comb, c[12], nC)}</article>'
+        comb_card = f'<article class="score comb lime">{big(comb)}<div class="txt"><h3>Combined</h3><p>{comb_txt}</p></div>{ranked(comb, c[12], nC)}</article>'
 
         bite_does = " ".join(notes.get("Clinical", [])) or "No clinical summary recorded yet."
         extra = "".join(f"<p><b>{label}.</b> {E(t)}</p>" for k, label in (("Venom", "Venom"), ("Antivenom", "Antivenom source"), ("Taxonomy", "Name and taxonomy")) for t in notes.get(k, []))
@@ -337,7 +340,7 @@ def species_pages(D, photo_info):
         if isnum(vh) and isnum(hr):
             near = sorted((math.hypot(a - vh, b - hr), m) for m, a, b in pts if m != n)[:5]
             sim = "".join(f'<a href="{slug(m)}">{tile(m, photo_info)}{E(sp[m][1])}<small>Hazard {sc[m][2]:.0f}, risk {sc[m][4]:.0f}</small></a>' for _, m in near)
-            sim_html = f'<section><div class="col"><h2>Similar species</h2><p>Closest in both Venom Hazard and Human Risk.</p></div><div class="kin-row">{sim}</div></section>'
+            sim_html = f'<section><div class="col"><h2>Similar species</h2><p>Closest in both Venom Hazard and Human Risk. Pick any snake on the map to open it, or drag and zoom to look around.</p></div><div class="near-map" data-near="{E(n)}"></div><div class="kin-row">{sim}</div></section>'
 
         ph = photo_info.get(n, {})
         if ph.get("file"):
@@ -385,22 +388,35 @@ def species_pages(D, photo_info):
   {sim_html}
   {pager}
 </main>
+<script src="explore.js"></script>
 </body>
 </html>
 """
         (DIST / slug(n)).write_text(page, encoding="utf-8")
 
 # ----------------------------------------------------------------------------- data.js and static pages
+# The workbook describes each range in its own words. These groups drive the "where it lives" filter; a species can be in several.
+ZONES = [("Oceans", r"waters|ocean|pacific|coral sea"), ("Africa", r"africa"), ("Middle East & Central Asia", r"middle east|turkey|iran|central asia"),
+         ("South Asia", r"indian subcontinent|south asia|south & southeast asia"), ("East & Southeast Asia", r"southeast asia|east asia|china|japan|philippines|taiwan"),
+         ("Australia & New Guinea", r"australia|queensland|new guinea|png"), ("North America", r"usa|north america|mexico"),
+         ("Central & South America", r"central america|south america|central & south am|brazil|amazon"), ("Europe", r"europe|balkans|mediterranean")]
+def zones(region):
+    t = (region or "").lower()
+    if re.search(ZONES[0][1], t): return ["Oceans"]            # sea snakes: the countries named are only their coasts
+    return [z for z, pat in ZONES[1:] if re.search(pat, t.replace("middle east, south asia", "middle east; south asia"))]
+
 def data_js(D, info):
     out = []
     num = lambda v: round(v, 1) if isnum(v) else v
     for n, r in D["sp"].items():
         s, c = D["sc"][n], D["cb"][n]
-        out.append(dict(sci=n, common=r[1], other=r[2], family=r[3], region=r[4], effects=r[5], ld50=r[6], route=r[7], ldTier=r[8],
+        out.append(dict(sci=n, common=r[1], other=r[2], family=r[3], region=r[4], zones=zones(r[4]), effects=r[5], ld50=r[6], route=r[7], ldTier=r[8],
                         yieldMax=r[11], yTier=r[12], encRaw=r[14], biteRaw=r[15], onset=r[16], access=r[17], deaths=public(r[18]), cfr=public(r[19]),
                         vh=num(s[2]), hr=num(s[4]), comb=num(c[11]), pot=num(s[10]), qty=num(s[11]), enc=num(s[12]), bite=num(s[13]),
                         ons=num(s[14]), acc=num(s[15]), dims=s[16], grade=s[6], flags=public_flags(s[7]),
                         vhRank=s[3], hrRank=s[5], combRank=c[12], photo=bool(info.get(n, {}).get("file"))))
+    lost = [o["common"] for o in out if not o["zones"]]
+    if lost: print(f"  No region group for: {', '.join(lost)} - add their wording to ZONES in build.py so the region filter finds them")
     (DIST / "data.js").write_text("window.SPECIES=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) +
                                   ";\nwindow.ANCHORS=" + json.dumps(D["anchors"]) + ";\n", encoding="utf-8")
 
@@ -424,7 +440,7 @@ def static_pages():
 
 def extras(D, base_url):
     (DIST / "404.html").write_text(HEAD.format(title=f"Page not found | {SITE}", desc="Page not found.", page="") +
-        '<main><section class="col"><h1>Page not found</h1><p class="lede">That page doesn’t exist. Try the <a href="species.html">species list</a> or the <a href="index.html">home page</a>.</p></section></main>\n</body>\n</html>\n', encoding="utf-8")
+        '<main><section class="plain"><h1>Page not found</h1><p class="lede">That page doesn’t exist. Look for it in the <a href="species.html">species list</a>, or start from the <a href="index.html">snake map</a>.</p></section></main>\n</body>\n</html>\n', encoding="utf-8")
     (DIST / "_headers").write_text("/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n/photos/*\n  Cache-Control: public, max-age=2592000\n", encoding="utf-8")
     lines = ["User-agent: *", "Allow: /"]
     if base_url:
@@ -477,10 +493,11 @@ def main():
     print(f"Photos ({'offline' if a.no_photos else 'checking iNaturalist'})")
     info = photos(list(D["sp"]), fetch=not a.no_photos, refresh=a.refresh_photos)
     for d in ("photos", "photos/thumb", "photos/card"): (DIST / d).mkdir()
-    for n, c in info.items():
-        if c.get("file"):
-            shutil.copy(PHOTOS / "images" / c["file"], DIST / "photos" / c["file"])
-            small_photos(PHOTOS / "images" / c["file"], c["file"])
+    def copy_photo(f):
+        shutil.copy(PHOTOS / "images" / f, DIST / "photos" / f)
+        small_photos(PHOTOS / "images" / f, f)
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(copy_photo, [c["file"] for c in info.values() if c.get("file")]))
     data_js(D, info)
     static_pages()
     species_pages(D, info)

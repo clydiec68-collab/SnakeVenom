@@ -7,65 +7,89 @@
 <title>Venomous Snakes Explained</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
 <link rel="stylesheet" href="site.css">
 <style>
-  /* Home layout */
-  .hero { display: grid; gap: 18px; max-width: 860px; }
-  .hero h1 { font-size: clamp(2.1rem, 5.4vw, 3.5rem); }
-  .reasons, .approach { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
-  .reason { border-top: 3px solid var(--ink); padding-top: 12px; display: grid; gap: 6px; align-content: start; }
-  .reason h3 { font-size: 1.25rem; }
-  .reason p { color: var(--ink-2); font-size: 1rem; }
-  .reason .fig { font-family: var(--font-data); font-size: 0.84rem; line-height: 1.55; color: var(--muted); }
-  .approach .step { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px; display: grid; gap: 6px; align-content: start; }
-  .approach .step p { color: var(--ink-2); font-size: 0.98rem; }
-  .approach .k { font: 700 0.76rem/1.3 var(--font-body); letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
-  .scatter-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: end; }
-  #scatter { width: 100%; min-width: 520px; height: auto; display: block; }
-  #toxicity { width: 100%; min-width: 520px; height: auto; display: block; }
-  .contour { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
-  .contour-t { fill: var(--muted); font-size: 12px; }
-  .pt { cursor: pointer; }
-  .pt:hover, .pt:focus { stroke: var(--ink); stroke-width: 2; outline: none; }
-  .quad { fill: var(--muted); font-size: 12.5px; font-style: italic; }
-  .lbl { fill: var(--ink); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
-  details.tv { min-width: 0; }
-  details.tv summary { cursor: pointer; font-weight: 700; font-size: 1rem; }
-  details.tv .table-wrap { margin-top: 12px; max-height: 420px; overflow: auto; }
-  #tbl tbody tr:hover { background: var(--accent-soft); }
-  /* Score ingredients table */
-  #parts th button { all: unset; cursor: pointer; }
-  #parts th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #parts th button[aria-sort="ascending"]::after { content: " ↑"; }
-  #parts th button[aria-sort="descending"]::after { content: " ↓"; }
-  #parts thead tr:first-child th { text-align: center; }
-  #parts thead { position: sticky; top: 0; z-index: 3; }
-  #parts thead th { background: var(--surface); }
-  #parts td:first-child, #parts th.sp { position: sticky; left: 0; background: var(--surface); z-index: 2; }
-  #parts thead th.sp { z-index: 3; }
-  #parts td:first-child a { color: var(--ink); font-weight: 600; text-decoration: none; }
-  #parts td:first-child a:hover { text-decoration: underline; }
-  #parts tbody tr:hover td { background: var(--accent-soft); }
-  #parts .grp { border-left: 2px solid var(--rule); }
-  #parts td b { font-weight: 600; }
-  #parts td small { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.3; white-space: nowrap; }
-  #parts td.tot { background: var(--bg); }
-  #parts .gap { color: var(--muted); }
-  #parts a.fix { font-size: 0.86rem; white-space: nowrap; }
-  details.tv .parts-wrap { max-height: 560px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px clamp(24px, 5vw, 80px); align-items: end; }
+  main > .hero.plain { padding-block: clamp(8px, 1.4vw, 20px) 6px; }
+  .hero h1 { font-size: clamp(2rem, 1.2rem + 2.3vw, 3.1rem); max-width: 17em; }
+  .hero .lede { font-size: clamp(1rem, .9rem + .3vw, 1.12rem); }
+  .ask { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 6px; }
+  .ask > b { font-size: 1.05rem; } .ask .pick { background: var(--surface); }
+  .ask output { flex: 1 1 340px; color: var(--ink-2); line-height: 1.45; }
+  .ask output.new { animation: say .5s var(--flow); } @keyframes say { from { opacity: 0; transform: translateX(14px); } }
 
+  main > .explore { background: none; padding: 0; gap: var(--gap); scroll-margin-top: 84px; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 392px); gap: var(--gap); align-items: stretch; }
+  .stage #map { height: clamp(600px, calc(100svh - 190px), 860px); }
+  .on-map { position: relative; display: grid; gap: 10px; } .on-map .view { background: var(--surface); }
+  @media (min-width: 1240px) { .on-map .view { position: absolute; z-index: 5; right: 120px; top: 8px; background: #c3e0a8; } .on-map .view button { color: #12352b; padding-block: 11px; } .on-map .view .glide { background: #fff; } #map .ax.y { max-width: 250px; top: 16px; } #map.zoomed .zoom .all { position: absolute; right: 0; top: 52px; white-space: nowrap; } }
+  .under { display: flex; flex-wrap: wrap; gap: 10px 40px; justify-content: space-between; padding-inline: 8px; }
+  .under .caption { max-width: 84ch; } .under .count { font-weight: 600; } .under .count a { font-weight: 500; margin-left: 10px; }
+
+  .who { background: var(--surface); border-radius: var(--radius-xl); padding: 12px; display: flex; flex-direction: column; gap: 14px; touch-action: pan-y; overflow: hidden; }
+  .who .pic { position: relative; flex: 1 1 210px; min-height: 180px; border-radius: calc(var(--radius-xl) - 10px); overflow: hidden; background: var(--accent-soft); display: grid; place-items: center; color: var(--muted); }
+  .who .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .who .pic img.in { animation: fade .45s; } @keyframes fade { from { opacity: 0; } }
+  .who .txt { padding: 0 10px; display: grid; gap: 12px; }
+  .who h2 { font-size: 1.65rem; } .who h2 a { color: inherit; text-decoration: none; } .who h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; } .who .sci { color: var(--ink-2); }
+  .who .name { display: grid; gap: 2px; }
+  .meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; } .meter b { font-size: 1.05rem; font-variant-numeric: tabular-nums; } .meter .track { grid-column: 1 / -1; height: 9px; }
+  .meter .fill { transition: width .7s var(--flow); } .meter small { color: var(--muted); font-size: 0.88rem; }
+  .bits { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 16px; font-size: 0.94rem; line-height: 1.45; } .bits dt { color: var(--muted); } .bits dd { margin: 0; overflow-wrap: anywhere; }
+  .close-by { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--muted); } .close-by span { flex: 1; }
+  .close-by button { all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft) center / cover; transition: transform .25s var(--flow); } .close-by button:hover { transform: scale(1.14); } .close-by button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .steps-row { display: flex; gap: 8px; align-items: center; padding: 0 0 2px; } .steps-row .btn { flex: 1; padding-inline: 14px; }
+  .step-b { all: unset; box-sizing: border-box; cursor: pointer; width: 50px; height: 50px; border-radius: 50%; background: var(--inset); display: grid; place-items: center; transition: background .2s; } .step-b:hover { background: var(--accent-soft); } .step-b:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .step-b svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .reasons, .approach { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px clamp(24px, 3vw, 48px); }
+  .reason, .approach > div { display: grid; gap: 8px; align-content: start; } .reason p, .approach p { color: var(--ink-2); }
+  .reason .fig { margin-top: 6px; background: var(--inset); border-radius: 4px 18px 18px 18px; padding: 13px 16px; font-size: 0.95rem; line-height: 1.55; }
+  .reason .fig button, .fig a { all: unset; cursor: pointer; font-weight: 600; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; } .reason .fig button:hover, .fig a:hover { text-decoration-thickness: 2px; } .reason .fig button:focus-visible, .fig a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .deeper { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+  .deeper a { background: var(--inset); border-radius: var(--radius-l); padding: 26px; color: var(--ink); text-decoration: none; display: grid; gap: 8px; align-content: start; transition: background .25s, color .25s; } .deeper p { color: var(--ink-2); transition: color .25s; }
+  .deeper a:hover, .deeper a:hover p { background: var(--accent); color: var(--on-accent); }
+  @media (max-width: 1180px) { .reasons, .approach { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 1020px) {
+    .hero { grid-template-columns: minmax(0, 1fr); } .stage { grid-template-columns: minmax(0, 1fr); } .stage #map { height: clamp(500px, 78svh, 720px); }
+    .who .pic { flex: none; height: clamp(190px, 44vw, 320px); }
+  }
+  @media (max-width: 640px) { .reasons, .approach, .deeper { grid-template-columns: minmax(0, 1fr); } .ask .pick { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .ask .pick button { padding: 11px 8px; } .ask output { flex-basis: 100%; min-height: 4.4em; } .stage #map { height: clamp(500px, 74svh, 620px); } .view { width: 100%; } .view button { flex: 1; padding-inline: 8px; } }
 </style>
 </head>
 <body data-page="index.html">
 <script src="data.js"></script>
 <script src="common.js"></script>
+<script src="explore.js"></script>
 
 <main>
-  <section class="hero">
-    <span class="eyebrow">The most venomous snake in the world?</span>
+  <section class="hero plain">
     <h1>Why can’t anyone agree on the most venomous snake?</h1>
     <p class="lede">Or the most dangerous one. Search either question and every list gives a different answer. Most of them aren’t wrong. They are answering different questions, often with numbers nobody can trace.</p>
+    <div class="ask">
+      <b>What do you mean by “most venomous”?</b>
+      <div class="pick" id="ask" role="group" aria-label="Meaning of most venomous"><button type="button" data-v="toxic" aria-pressed="false">Most toxic venom</button><button type="button" data-v="most" aria-pressed="false">Most venom</button><button type="button" data-v="hazard" aria-pressed="false">Most dangerous venom</button><button type="button" data-v="risk" aria-pressed="false">Riskiest to people</button></div>
+      <output id="say" aria-live="polite">Four meanings, four different snakes. Pick one to see its answer on the map.</output>
+    </div>
+  </section>
+
+  <section class="explore" id="explore" aria-label="Snake map">
+    <div class="tools" id="filters"></div>
+    <div class="stage">
+      <div class="on-map"><div class="pick view" id="view" role="group" aria-label="What the map shows"><button type="button" data-v="people" aria-pressed="true">Danger to people</button><button type="button" data-v="venom" aria-pressed="false">The venom itself</button></div><div id="map"></div></div>
+      <aside class="who" id="who" aria-label="Selected snake">
+        <a class="pic" id="pic" tabindex="-1" aria-hidden="true"></a>
+        <div class="txt">
+          <div class="name"><h2><a id="name"></a></h2><span class="sci" id="sci"></span></div>
+          <div class="meter"><span id="m1"></span><b id="v1"></b><div class="track"><div class="fill" id="b1"></div></div></div>
+          <div class="meter"><span id="m2"></span><b id="v2"></b><div class="track"><div class="fill" id="b2"></div></div></div>
+          <dl class="bits" id="bits"></dl>
+          <div class="close-by" id="close"></div>
+        </div>
+        <div class="steps-row"><button type="button" class="step-b" id="prev" aria-label="Previous snake"><svg viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></svg></button><a class="btn" id="open"></a><button type="button" class="step-b" id="next" aria-label="Next snake"><svg viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></svg></button></div>
+      </aside>
+    </div>
+    <div class="under"><p class="count" id="count" aria-live="polite"></p><p class="caption" id="cap"></p></div>
   </section>
 
   <section>
@@ -74,22 +98,22 @@
       <div class="reason">
         <h3>They measure different things</h3>
         <p>“Most toxic venom”, “most venom per bite” and “kills the most people” are three separate questions, and each has a different answer.</p>
-        <span class="fig">Most toxic (mice): inland taipan · Largest yield in our data: forest cobra · Biggest killers: vipers in South Asia and Africa</span>
+        <p class="fig">Most toxic (mice): <button type="button" data-go="oxyuranus-microlepidotus" data-view="venom">inland taipan</button><br>Largest yield in our data: <button type="button" data-go="naja-melanoleuca" data-view="venom">forest cobra</button><br>Biggest killers: vipers in South Asia and Africa</p>
       </div>
       <div class="reason">
         <h3>Lab tests aren’t done the same way</h3>
         <p>Venom injected into a vein, the belly or under the skin gives a different number for the same snake. Lists often mix them.</p>
-        <span class="fig">4 injection routes in use: SC, IV, IP, IM</span>
+        <p class="fig">4 injection routes in use: SC, IV, IP, IM. <a href="scores.html#routes">What each one means</a></p>
       </div>
       <div class="reason">
         <h3>Numbers get copied without sources</h3>
         <p>Figures pass from list to list until nobody knows where they came from. Some turn out to be wrong.</p>
-        <span class="fig">Hook-nosed sea snake: 0.02 (untraced) vs 0.164 mg/kg (published study)</span>
+        <p class="fig"><a href="scores.html#hook-nosed">Hook-nosed sea snake</a>: 0.02 (untraced) vs 0.164 mg/kg (published study)</p>
       </div>
       <div class="reason">
         <h3>Danger depends on people too</h3>
         <p>A snake with deadly venom that lives in a remote desert kills fewer people than a common snake near farms and villages with no antivenom nearby.</p>
-        <span class="fig">Inland taipan: no deaths in Australia 2005–2015 (Australian Snakebite Project)</span>
+        <p class="fig"><button type="button" data-go="oxyuranus-microlepidotus" data-view="people">Inland taipan</button>: no deaths in Australia 2005–2015 (Australian Snakebite Project)</p>
       </div>
     </div>
   </section>
@@ -97,304 +121,96 @@
   <section>
     <h2>How we tackle it</h2>
     <div class="approach">
-      <div class="step"><span class="k">Separate the questions</span><h3>Two scores, not one ranking</h3><p><b>Venom Hazard</b> asks how dangerous the venom itself is. <b>Human Risk</b> asks how likely a bite is to happen and go badly.</p></div>
-      <div class="step"><span class="k">Show the evidence</span><h3>Every number has a source</h3><p>Each figure is graded A to D by how well it traces back to an original study.</p></div>
-      <div class="step"><span class="k">Keep the disagreements</span><h3>Conflicts are flagged, not hidden</h3><p>When sources differ by more than 1.5 times, the species is flagged and every figure stays on record.</p></div>
-      <div class="step"><span class="k">Open method</span><h3>You can check our working</h3><p>How each score is built, step by step, from LD50 and venom yield to the four risk factors. <a href="scores.html">Scores explained</a>.</p></div>
+      <div><h3>We separate the questions</h3><p>Two scores, not one ranking. <b>Venom Hazard</b> asks how dangerous the venom itself is. <b>Human Risk</b> asks how likely a bite is to happen and go badly.</p></div>
+      <div><h3>Every number has a source</h3><p>Each figure is graded A to D by how well it traces back to an original study.</p></div>
+      <div><h3>Conflicts are flagged, not hidden</h3><p>When sources differ by more than 1.5 times, the species is flagged and every figure stays on record.</p></div>
+      <div><h3>You can check our working</h3><p>How each score is built, step by step, from LD50 and venom yield to the four risk factors. <a href="scores.html">Scores explained</a>. Or see <a href="species.html?show=measures">every ingredient of the scores</a> in one table.</p></div>
     </div>
-  </section>
-
-  <section>
-    <figure class="figure" style="margin:0">
-      <div class="scatter-head">
-        <div style="display:grid;gap:4px">
-          <span class="eyebrow">Venom Hazard</span>
-          <h2>Snake toxicity</h2>
-          <p class="caption" id="tox-count">Hover or tap a point for details.</p>
-        </div>
-        <div class="legend" aria-label="Family">
-          <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--elapid)"/></svg>Elapids (cobras, mambas, taipans, sea snakes)</span>
-          <span><svg width="14" height="14"><path d="M7 1.5 L12.5 12 L1.5 12 Z" fill="var(--viperid)"/></svg>Vipers</span>
-          <span><svg width="14" height="14"><rect x="2" y="2" width="10" height="10" fill="var(--colubrid)"/></svg>Rear-fanged (colubrids)</span>
-        </div>
-      </div>
-      <p style="max-width:var(--measure);color:var(--ink-2);font-size:0.95rem">The two lab measurements behind Venom Hazard. Across: how toxic the venom is, scored from its LD50. Up: how much venom the snake can produce. A snake needs both to be truly dangerous, and the dashed lines join points with the same Venom Hazard.</p>
-      <div class="chart-wrap"><svg id="toxicity" viewBox="0 0 760 470" role="img" aria-label="Scatter plot of LD50 score against venom yield score for each species"></svg></div>
-      <figcaption>Both scores run from 0 to 100 on a log scale: LD50 from 9.27 mg/kg (0) to 0.039 mg/kg (100), and maximum yield from 0.7 mg (0) to 1,102 mg (100). Values past either end are capped. <a href="scores.html#venom-hazard">How these scores are built</a>.</figcaption>
-    </figure>
-  </section>
-
-  <section>
-    <figure class="figure" style="margin:0">
-      <div class="scatter-head">
-        <div style="display:grid;gap:4px">
-          <h2>Every species on both questions</h2>
-          <p class="caption" id="scatter-count">Hover or tap a point for details.</p>
-        </div>
-        <div class="legend" aria-label="Family">
-          <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--elapid)"/></svg>Elapids (cobras, mambas, taipans, sea snakes)</span>
-          <span><svg width="14" height="14"><path d="M7 1.5 L12.5 12 L1.5 12 Z" fill="var(--viperid)"/></svg>Vipers</span>
-          <span><svg width="14" height="14"><rect x="2" y="2" width="10" height="10" fill="var(--colubrid)"/></svg>Rear-fanged (colubrids)</span>
-        </div>
-      </div>
-      <div class="chart-wrap"><svg id="scatter" viewBox="0 0 760 470" role="img" aria-label="Scatter plot of Venom Hazard against Human Risk for each species"></svg></div>
-      <figcaption>Scores are relative to the species in this dataset, not absolute measures of danger. Species missing a venom yield or enough risk data are left off; see the table below.</figcaption>
-    </figure>
   </section>
 
   <section>
     <h2>Go deeper</h2>
-    <div class="cards">
-      <a class="card" href="scores.html"><span class="eyebrow">How we measure danger</span><h3>Scores explained</h3><p>LD50, venom yield, the four Human Risk factors, and how far to trust each number.</p></a>
-      <a class="card" href="venom-types.html"><span class="eyebrow">What venom does to the body</span><h3>Venom types and combinations</h3><p>Nerve, blood, tissue and muscle toxins, and which snakes combine them.</p></a>
-      <a class="card" href="species.html"><span class="eyebrow">Browse</span><h3>All 94 species</h3><p>Every snake in our data, with both scores and every number traced to its source.</p></a>
+    <div class="deeper">
+      <a href="species.html"><h3>All 94 species</h3><p>Every snake in our data, with both scores and every number traced to its source. As photos or as a table.</p></a>
+      <a href="scores.html"><h3>Scores explained</h3><p>LD50, venom yield, the four Human Risk factors, and how far to trust each number.</p></a>
+      <a href="venom-types.html"><h3>Venom types and combinations</h3><p>Nerve, blood, tissue and muscle toxins, and which snakes combine them.</p></a>
     </div>
-  </section>
-
-  <section>
-    <details class="tv">
-      <summary>View all species as a table</summary>
-      <div class="table-wrap"><table id="tbl"><thead><tr><th>Species</th><th class="r">Venom Hazard</th><th class="r">Human Risk</th><th class="r">Combined</th><th>Data grade</th></tr></thead><tbody></tbody></table></div>
-    </details>
-  </section>
-
-  <section>
-    <details class="tv" id="ingredients">
-      <summary>View every ingredient of the scores as a table</summary>
-      <p style="max-width:var(--measure);color:var(--ink-2);font-size:0.93rem;margin-top:12px">Each Combined score is built from six measures: two for Venom Hazard and four for Human Risk. This table shows them all side by side, each as a 0 to 100 score with the figure behind it underneath. Click a column heading to sort. If a number looks wrong to you, we want to know: use <b>Suggest a fix</b> on that row to open a GitHub issue with the species’ current figures filled in, then tell us what should change and where it comes from. Open the species to see where every figure comes from, or read <a href="scores.html">how each measure is scored</a>.</p>
-      <p class="caption" id="parts-count" style="margin:8px 0"></p>
-      <div class="table-wrap parts-wrap"><table id="parts">
-        <thead>
-          <tr><th class="sp"></th><th colspan="3" class="grp">Venom Hazard</th><th colspan="5" class="grp">Human Risk</th><th colspan="3" class="grp"></th></tr>
-          <tr>
-            <th class="sp"><button type="button" data-k="common">Species</button></th>
-            <th class="r grp" title="How little venom it takes to kill half of test mice, in mg per kg. Lower mg/kg means more toxic, so a higher score."><button type="button" data-k="pot">LD50</button></th>
-            <th class="r" title="The most venom recorded from a single milking."><button type="button" data-k="qty">Yield</button></th>
-            <th class="r" title="Average of the LD50 and yield scores."><button type="button" data-k="vh">Score</button></th>
-            <th class="r grp" title="How often people meet this snake, rated 0 to 10."><button type="button" data-k="enc">Encounter</button></th>
-            <th class="r" title="How readily it bites when disturbed, level 1 to 5."><button type="button" data-k="bite">Bite propensity</button></th>
-            <th class="r" title="How fast an untreated bite becomes serious. Faster onset scores higher because it leaves less time to reach antivenom."><button type="button" data-k="ons">Onset</button></th>
-            <th class="r" title="How easy it is to get the right antivenom. Harder access scores higher."><button type="button" data-k="acc">Antivenom access</button></th>
-            <th class="r" title="Average of the four factors to the left."><button type="button" data-k="hr">Score</button></th>
-            <th class="r grp" title="Equal average of Venom Hazard and Human Risk."><button type="button" data-k="comb" aria-sort="descending">Combined</button></th>
-            <th title="How far to trust the Venom Hazard figures, A (best) to D."><button type="button" data-k="grade">Grade</button></th>
-            <th>Review</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table></div>
-    </details>
   </section>
 </main>
 
-
-
 <script>
 (function () {
-  var S = window.SPECIES;
-  var svg = document.getElementById("scatter");
-  var NS = "http://www.w3.org/2000/svg";
-  var W = 760, H = 470, m = { l: 58, r: 20, t: 18, b: 52 };
-  var x0 = 25, x1 = 95, y0 = 10, y1 = 85;
-  var X = function (v) { return m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r); };
-  var Y = function (v) { return H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b); };
-  function el(t, a, p) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e; }
-
-  for (var gx = 30; gx <= 90; gx += 10) {
-    el("line", { x1: X(gx), x2: X(gx), y1: Y(y0), y2: Y(y1), class: "gridline" });
-    el("text", { x: X(gx), y: H - m.b + 18, "text-anchor": "middle", class: "tick" }).textContent = gx;
-  }
-  for (var gy = 10; gy <= 80; gy += 10) {
-    el("line", { x1: X(x0), x2: X(x1), y1: Y(gy), y2: Y(gy), class: "gridline" });
-    el("text", { x: m.l - 10, y: Y(gy) + 4, "text-anchor": "end", class: "tick" }).textContent = gy;
-  }
-  el("text", { x: (m.l + W - m.r) / 2, y: H - 10, "text-anchor": "middle", class: "axis-title" }).textContent = "Venom Hazard →  more dangerous venom";
-  el("text", { x: 16, y: (m.t + H - m.b) / 2, "text-anchor": "middle", class: "axis-title", transform: "rotate(-90 16 " + (m.t + H - m.b) / 2 + ")" }).textContent = "Human Risk →  more likely to bite and harm people";
-
-  el("text", { x: X(x1) - 6, y: Y(y1) + 14, "text-anchor": "end", class: "quad" }).textContent = "Potent venom, often met";
-  el("text", { x: X(x1) - 6, y: Y(y0) - 8, "text-anchor": "end", class: "quad" }).textContent = "Potent venom, rarely met";
-  el("text", { x: X(x0) + 6, y: Y(y1) + 14, class: "quad" }).textContent = "Milder venom, often met";
-  el("text", { x: X(x0) + 6, y: Y(y0) - 8, class: "quad" }).textContent = "Lower on both";
-
-  var col = { Elapidae: "var(--elapid)", Viperidae: "var(--viperid)", Colubridae: "var(--colubrid)" };
-  var pts = S.filter(function (s) { return typeof s.vh === "number" && typeof s.hr === "number"; });
-  document.getElementById("scatter-count").textContent = pts.length + " of " + S.length + " species have both scores. Hover or tap a point for details.";
-  pts.forEach(function (s) {
-    var cx = X(s.vh), cy = Y(s.hr), shape;
-    var a = { class: "pt", fill: col[s.family], stroke: "var(--surface)", "stroke-width": 1.5, tabindex: 0, "aria-label": s.common + ", Venom Hazard " + fmt(s.vh) + ", Human Risk " + fmt(s.hr) };
-    if (s.family === "Viperidae") { a.d = "M" + cx + " " + (cy - 6.5) + " L" + (cx + 6) + " " + (cy + 4.5) + " L" + (cx - 6) + " " + (cy + 4.5) + " Z"; shape = el("path", a); }
-    else if (s.family === "Colubridae") { a.x = cx - 5; a.y = cy - 5; a.width = 10; a.height = 10; shape = el("rect", a); }
-    else { a.cx = cx; a.cy = cy; a.r = 5.5; shape = el("circle", a); }
-    function on(e) {
-      var r = e.clientX != null ? { x: e.clientX, y: e.clientY } : (function () { var b = shape.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top }; })();
-      showTip("<b>" + s.common + "</b><br><i>" + s.sci + "</i><br>Venom Hazard " + fmt(s.vh) + " · Human Risk " + fmt(s.hr) + "<br>Combined " + fmt(s.comb) + " (rank " + s.combRank + ")<br><span style=\"opacity:.75\">Click to open</span>", r.x, r.y);
-    }
-    shape.addEventListener("mousemove", on); shape.addEventListener("focus", on);
-    shape.addEventListener("mouseleave", hideTip); shape.addEventListener("blur", hideTip);
-    shape.addEventListener("click", function () { location.href = slug(s.sci); });
-    shape.addEventListener("keydown", function (e) { if (e.key === "Enter") location.href = slug(s.sci); });
-  });
-
-  placeLabels(svg, [
-    ["Oxyuranus microlepidotus", "Inland taipan"],
-    ["Echis carinatus", "Saw-scaled viper"],
-    ["Daboia russelii", "Russell’s viper"],
-    ["Bitis arietans", "Puff adder"],
-    ["Dendroaspis polylepis", "Black mamba"],
-    ["Pseudonaja textilis", "Eastern brown snake"],
-    ["Agkistrodon contortrix", "Copperhead (US)"]
-  ].map(function (l) { var s = byName(l[0]); return s && typeof s.vh === "number" && typeof s.hr === "number" && { x: X(s.vh), y: Y(s.hr), text: l[1] }; }).filter(Boolean),
-    pts.map(function (s) { return { x: X(s.vh), y: Y(s.hr) }; }), { l: m.l, t: m.t, r: W - m.r, b: H - m.b });
-
-  var tb = document.querySelector("#tbl tbody");
-  S.slice().sort(function (a, b) { return (b.comb || -1) - (a.comb || -1); }).forEach(function (s) {
-    var tr = document.createElement("tr");
-    var v = function (x) { return typeof x === "number" ? fmt(x) : '<span style="color:var(--muted)">' + (x || "–") + "</span>"; };
-    tr.innerHTML = "<td><a href=\"" + slug(s.sci) + "\">" + s.common + "</a>" + ' <span class="sci" style="color:var(--muted)">' + s.sci + "</span></td>" +
-      '<td class="r num">' + v(s.vh) + '</td><td class="r num">' + v(s.hr) + '</td><td class="r num">' + v(s.comb) + "</td>" +
-      "<td>" + (s.grade ? '<span class="tier ' + s.grade + '">' + s.grade + "</span>" : '<span style="color:var(--muted)">–</span>') + "</td>";
-    tb.appendChild(tr);
-  });
-})();
-</script>
-
-<script>
-(function () {
-  var S = window.SPECIES;
-  var svg = document.getElementById("toxicity");
-  var NS = "http://www.w3.org/2000/svg";
-  var W = 760, H = 470, m = { l: 58, r: 20, t: 18, b: 52 };
-  var x0 = -3, x1 = 103, y0 = -3, y1 = 103;
-  var X = function (v) { return m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r); };
-  var Y = function (v) { return H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b); };
-  function el(t, a, p) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e; }
-
-  for (var g = 0; g <= 100; g += 20) {
-    el("line", { x1: X(g), x2: X(g), y1: Y(y0), y2: Y(y1), class: "gridline" });
-    el("text", { x: X(g), y: H - m.b + 18, "text-anchor": "middle", class: "tick" }).textContent = g;
-    el("line", { x1: X(x0), x2: X(x1), y1: Y(g), y2: Y(g), class: "gridline" });
-    el("text", { x: m.l - 10, y: Y(g) + 4, "text-anchor": "end", class: "tick" }).textContent = g;
-  }
-  el("text", { x: (m.l + W - m.r) / 2, y: H - 10, "text-anchor": "middle", class: "axis-title" }).textContent = "LD50 score →  more toxic venom";
-  el("text", { x: 16, y: (m.t + H - m.b) / 2, "text-anchor": "middle", class: "axis-title", transform: "rotate(-90 16 " + (m.t + H - m.b) / 2 + ")" }).textContent = "Venom yield score →  more venom";
-
-  // lines of equal Venom Hazard (VH = average of the two scores)
-  [40, 60, 80].forEach(function (v) {
-    var a = Math.max(0, 2 * v - 100), b = Math.min(100, 2 * v);
-    el("line", { x1: X(a), y1: Y(2 * v - a), x2: X(b), y2: Y(2 * v - b), class: "contour" });
-    el("text", { x: X(a) + 6, y: Y(2 * v - a) + 14, class: "contour-t" }).textContent = "Venom Hazard " + v;
-  });
-
-  el("text", { x: X(x0) + 6, y: Y(y0) - 8, class: "quad" }).textContent = "Lower on both";
-
-  var col = { Elapidae: "var(--elapid)", Viperidae: "var(--viperid)", Colubridae: "var(--colubrid)" };
-  var pts = S.filter(function (s) { return typeof s.pot === "number" && typeof s.qty === "number"; });
-  document.getElementById("tox-count").textContent = pts.length + " of " + S.length + " species have both measurements. Hover or tap a point for details.";
-  pts.forEach(function (s) {
-    var cx = X(s.pot), cy = Y(s.qty), shape;
-    var a = { class: "pt", fill: col[s.family], stroke: "var(--surface)", "stroke-width": 1.5, tabindex: 0, "aria-label": s.common + ", LD50 score " + fmt(s.pot) + ", venom yield score " + fmt(s.qty) };
-    if (s.family === "Viperidae") { a.d = "M" + cx + " " + (cy - 6.5) + " L" + (cx + 6) + " " + (cy + 4.5) + " L" + (cx - 6) + " " + (cy + 4.5) + " Z"; shape = el("path", a); }
-    else if (s.family === "Colubridae") { a.x = cx - 5; a.y = cy - 5; a.width = 10; a.height = 10; shape = el("rect", a); }
-    else { a.cx = cx; a.cy = cy; a.r = 5.5; shape = el("circle", a); }
-    function on(e) {
-      var r = e.clientX != null ? { x: e.clientX, y: e.clientY } : (function () { var b = shape.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top }; })();
-      showTip("<b>" + s.common + "</b><br><i>" + s.sci + "</i><br>LD50 " + s.ld50 + " mg/kg (" + s.route + ") · score " + fmt(s.pot) +
-        "<br>Max yield " + Number(s.yieldMax).toLocaleString() + " mg · score " + fmt(s.qty) + "<br>Venom Hazard " + fmt(s.vh) + "<br><span style=\"opacity:.75\">Click to open</span>", r.x, r.y);
-    }
-    shape.addEventListener("mousemove", on); shape.addEventListener("focus", on);
-    shape.addEventListener("mouseleave", hideTip); shape.addEventListener("blur", hideTip);
-    shape.addEventListener("click", function () { location.href = slug(s.sci); });
-    shape.addEventListener("keydown", function (e) { if (e.key === "Enter") location.href = slug(s.sci); });
-  });
-
-  placeLabels(svg, [
-    ["Oxyuranus microlepidotus", "Inland taipan"],
-    ["Daboia russelii", "Russell’s viper"],
-    ["Naja melanoleuca", "Forest cobra"],
-    ["Bitis gabonica", "Gaboon viper"],
-    ["Crotalus adamanteus", "Eastern diamondback"],
-    ["Aipysurus duboisii", "Dubois’ sea snake"],
-    ["Agkistrodon contortrix", "Copperhead (US)"]
-  ].map(function (l) { var s = byName(l[0]); return s && typeof s.pot === "number" && typeof s.qty === "number" && { x: X(s.pot), y: Y(s.qty), text: l[1] }; }).filter(Boolean),
-    pts.map(function (s) { return { x: X(s.pot), y: Y(s.qty) }; }), { l: m.l, t: m.t, r: W - m.r, b: H - m.b });
-})();
-</script>
-
-<script>
-(function () {
-  var S = window.SPECIES, key = "comb", dir = -1;
-  var tb = document.querySelector("#parts tbody");
-  var n1 = function (v) { return Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 }); };
-  var gap = '<span class="gap">–</span>';
-  var cell = function (score, raw, cls) {
-    return '<td class="r num' + (cls ? " " + cls : "") + '">' + (typeof score === "number" ? "<b>" + fmt(score) + "</b>" : gap) + (raw ? "<small>" + raw + "</small>" : "") + "</td>";
+  if (location.hash === "#ingredients") { location.replace("species.html?show=measures"); return; }     // the table's old address
+  const $ = i => document.getElementById(i), num = v => typeof v === "number", S = SPECIES;
+  const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  const best = (k, d) => S.filter(s => num(s[k])).sort((a, b) => d * (a[k] - b[k]))[0];
+  const T = best("ld50", 1), Y = best("yieldMax", -1), V = best("vh", -1), R = best("hr", -1), n1 = v => Number(v).toLocaleString("en", { maximumFractionDigits: 3 });
+  const ANSWER = {
+    toxic: { s: T, view: "venom", say: `<b>${T.common}.</b> Its venom kills half of test mice at ${T.ld50} mg/kg, the lowest dose of all ${S.length} species. For risk to people it ranks ${ord(T.hrRank)}.` },
+    most: { s: Y, view: "venom", say: `<b>${Y.common}.</b> Up to ${n1(Y.yieldMax)} mg in a single milking, the most in our data. For risk to people it ranks ${ord(Y.hrRank)}.` },
+    hazard: { s: V, view: "people", say: `<b>${V.common}.</b> The highest Venom Hazard, ${fmt(V.vh)}: very toxic venom, and plenty of it. For risk to people it ranks ${ord(V.hrRank)}.` },
+    risk: { s: R, view: "people", say: `<b>${R.common}.</b> The highest Human Risk, ${fmt(R.hr)}: how likely a bite is to happen and to go badly. Its venom ranks ${ord(R.vhRank)}.` }
   };
-  var ISSUES = "https://github.com/clydiec68-collab/SnakeVenom/issues/new";
-  function fixUrl(s) {
-    var f = function (v) { return typeof v === "number" ? fmt(v) : "missing"; };
-    var body = [
-      "**Species:** " + s.common + " (*" + s.sci + "*)",
-      "**Page:** " + new URL(slug(s.sci), location.href).href,
-      "",
-      "**Current figures**",
-      "- LD50: " + (s.ld50 != null ? s.ld50 + " mg/kg " + (s.route || "") : "none") + " (score " + f(s.pot) + ")",
-      "- Max yield: " + (s.yieldMax != null ? s.yieldMax + " mg" : "none") + " (score " + f(s.qty) + ")",
-      "- Encounter: " + (s.encRaw != null ? s.encRaw + " of 10" : "not rated") + " (score " + f(s.enc) + ")",
-      "- Bite propensity: " + (s.biteRaw != null ? "level " + s.biteRaw + " of 5" : "not scored") + " (score " + f(s.bite) + ")",
-      "- Onset: " + (s.onset || "not recorded") + " (score " + f(s.ons) + ")",
-      "- Antivenom access: " + (s.access || "not recorded") + " (score " + f(s.acc) + ")",
-      "- Venom Hazard " + f(s.vh) + " · Human Risk " + f(s.hr) + " · Combined " + f(s.comb),
-      "",
-      "**Which figure is wrong or missing?**",
-      "",
-      "",
-      "**What should it be?**",
-      "",
-      "",
-      "**Source** (paper, book, antivenom register or link)",
-      ""
-    ].join("\n");
-    return ISSUES + "?title=" + encodeURIComponent("Score review: " + s.common + " (" + s.sci + ")") + "&body=" + encodeURIComponent(body);
+  const placed = S.filter(s => num(s.vh) && num(s.hr)).length;
+  const CAP = {
+    people: `Across: how dangerous the venom is. Up: how likely a bite is to happen and go badly. ${placed} of ${S.length} species have both scores. They are relative to the species in this dataset, not absolute measures of danger. <a href="scores.html">How these scores are built</a>.`,
+    venom: `The two lab measurements behind Venom Hazard. Across: how toxic the venom is, scored from its LD50. Up: how much venom the snake can produce. A snake needs both to be truly dangerous, and the dashed lines join points with the same Venom Hazard. Both scores run from 0 to 100 on a log scale: LD50 from ${n1(ANCHORS.ldLeast)} mg/kg (0) to ${ANCHORS.ldMost.toFixed(3)} mg/kg (100), and maximum yield from ${ANCHORS.yMin} mg (0) to ${n1(ANCHORS.yMax)} mg (100). Values past either end are capped. <a href="scores.html#venom-hazard">How these scores are built</a>.`
+  };
+  const KEY = " Elapids are cobras, mambas, taipans and sea snakes; rear-fanged snakes are colubrids. Crowded snakes are nudged apart a little; zoom in for exact positions.";
+  let view = urlState.get("view") === "venom" ? "venom" : "people", cur = null, test = null, setAsk, setView;
+  const start = S.find(s => snakeKey(s) === urlState.get("snake"));
+  const map = snakeMap($("map"), { mode: view, intro: !start && !location.search, onSelect: s => { if (setAsk) { setAsk(null, true); say(""); } show(s); } });
+
+  function say(html) { const o = $("say"); o.innerHTML = html || "Four meanings, four different snakes. Pick one to see its answer on the map."; o.classList.remove("new"); if (html) { o.offsetWidth; o.classList.add("new"); } }
+  function meters() {
+    const m = view === "people" ? [["Venom Hazard", cur.vh, cur.vhRank && `rank ${cur.vhRank}`], ["Human Risk", cur.hr, cur.hrRank && `rank ${cur.hrRank}`]]
+      : [["Toxicity", cur.pot, num(cur.ld50) && `LD50 ${cur.ld50} mg/kg ${cur.route || ""}`], ["Amount of venom", cur.qty, num(cur.yieldMax) && `up to ${n1(cur.yieldMax)} mg`]];
+    m.forEach(([t, v, x], i) => { $("m" + (i + 1)).innerHTML = t + (num(v) && x ? ` <small>${x}</small>` : ""); $("v" + (i + 1)).textContent = num(v) ? fmt(v) : "Not scored"; $("b" + (i + 1)).style.width = (num(v) ? v : 0) + "%"; });
   }
-  function val(s, k) {
-    if (k === "common") return s.common.toLowerCase();
-    if (k === "grade") return s.grade || null;
-    return typeof s[k] === "number" ? s[k] : null;
+  function show(s) {
+    cur = s; const href = slug(s.sci), pic = $("pic"), src = photo(s, "card");
+    $("name").textContent = s.common; $("name").href = pic.href = $("open").href = href; $("sci").textContent = s.sci; $("open").textContent = "Open full page";
+    $("open").setAttribute("aria-label", "Open full page for " + s.common);
+    const old = pic.querySelector("img:last-child");
+    if (src) { const im = new Image(); im.alt = ""; im.className = old ? "in" : ""; im.style.background = `url(${photo(s, "thumb")}) center/cover`; im.src = src; pic.append(im); setTimeout(() => { while (pic.firstChild !== im && im.isConnected) pic.firstChild.remove(); }, 460); }
+    else pic.textContent = "No photo yet";
+    meters();
+    $("bits").innerHTML = [["Combined", num(s.comb) ? `${fmt(s.comb)}, rank ${s.combRank}` : "Not scored: no venom yield figure"], ["Lives in", s.region || "Not recorded yet"], ["Venom", s.effects ? s.effects.replace(/Hemo/g, "Haemo").replace(/hemo/g, "haemo").split("/").join(", ") : "Not recorded yet"], ["Antivenom", s.access || "Not recorded yet"]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
+    const near = map.near(s, 4), c = $("close"); c.hidden = !near.length; c.innerHTML = near.length ? `<span>Closest on the map</span>` + near.map(x => `<button type="button" data-k="${snakeKey(x)}" title="${x.common}" aria-label="${x.common}" style="background-image:url(${photo(x, "thumb") || ""})"></button>`).join("") : "";
+    urlState.set({ snake: snakeKey(s) });
   }
-  function render() {
-    var rows = S.slice().sort(function (a, b) {
-      var x = val(a, key), y = val(b, key);
-      if (x === null && y === null) return a.common.localeCompare(b.common);
-      if (x === null) return 1; if (y === null) return -1;           // gaps always sort last
-      return (x < y ? -1 : x > y ? 1 : 0) * dir || a.common.localeCompare(b.common);
-    });
-    tb.innerHTML = rows.map(function (s) {
-      return '<tr><td><a href="' + slug(s.sci) + '">' + s.common + "</a><small><i>" + s.sci + "</i></small></td>" +
-        cell(s.pot, s.ld50 != null ? n1(s.ld50) + " mg/kg " + (s.route || "") : "no figure", "grp") +
-        cell(s.qty, s.yieldMax != null ? n1(s.yieldMax) + " mg" : "no figure") +
-        cell(s.vh, "", "tot") +
-        cell(s.enc, s.encRaw != null ? s.encRaw + " of 10" : "not rated", "grp") +
-        cell(s.bite, s.biteRaw != null ? "level " + s.biteRaw + " of 5" : "not scored") +
-        cell(s.ons, s.onset ? s.onset.replace(/\s*\(.*\)$/, "") : "not recorded") +
-        cell(s.acc, s.access || "not recorded") +
-        cell(s.hr, "", "tot") +
-        cell(s.comb, s.combRank ? "rank " + s.combRank : "", "tot grp") +
-        "<td>" + (s.grade ? '<span class="tier ' + s.grade + '">' + s.grade + "</span>" : gap) + "</td>" +
-        '<td><a class="fix" href="' + fixUrl(s) + '" target="_blank" rel="noopener">Suggest a fix</a></td></tr>';
-    }).join("");
+  function setMode(v) { view = v; map.mode(v); $("cap").innerHTML = CAP[v] + KEY; urlState.set({ view: v === "venom" ? v : "" }); if (cur) { meters(); show(cur); } }
+  function step(d) {
+    const l = S.filter(s => !test || test(s)).sort(byRank); if (!l.length) return;
+    const i = l.indexOf(cur); map.select(snakeKey(l[i < 0 ? 0 : (i + d + l.length) % l.length]));
   }
-  var full = S.filter(function (s) { return ["pot", "qty", "enc", "bite", "ons", "acc"].every(function (k) { return typeof s[k] === "number"; }); }).length;
-  document.getElementById("parts-count").textContent = S.length + " species, " + full + " with all six measures. A dash marks a gap in the data; gaps always sort to the bottom.";
-  document.querySelectorAll("#parts th button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var k = b.dataset.k;
-      if (k === key) dir = -dir; else { key = k; dir = (k === "common" || k === "grade") ? 1 : -1; }
-      document.querySelectorAll("#parts th button").forEach(function (o) { o.removeAttribute("aria-sort"); });
-      b.setAttribute("aria-sort", dir === 1 ? "ascending" : "descending");
-      render();
-    });
+
+  setView = pick($("view"), setMode); setView(view, true); $("cap").innerHTML = CAP[view] + KEY;
+  setAsk = pick($("ask"), k => { const a = ANSWER[k]; if (view !== a.view) { setView(a.view, true); setMode(a.view); } map.select(snakeKey(a.s)); setAsk(k, true); say(a.say); });
+  map.select(snakeKey(start || V));
+  if (!start) urlState.set({ snake: "" });
+  let F = null;
+  F = snakeFilters($("filters"), fn => {
+    test = fn; map.filter(fn); const l = S.filter(s => !fn || fn(s)), on = l.filter(s => num(s.vh) && num(s.hr)).length, q = F ? F.query() : location.search.slice(1);
+    $("count").innerHTML = !fn ? `${S.length} snakes <a href="species.html">See them as a list</a>` : l.length ? `${l.length} of ${S.length} snakes${on < l.length ? `, ${on} on the map` : ""} <a href="species.html?${q}">See ${l.length === 1 ? "it" : "them"} as a list</a>` : "No snake matches. Try fewer filters or a shorter name.";
+    if (fn && l.length && cur && !fn(cur) && (F || !start)) map.select(snakeKey(l.sort(byRank)[0]));
   });
-  render();
+  F.input.addEventListener("keydown", e => { if (e.key === "Enter") { const s = S.filter(x => test && test(x)).sort(byRank)[0]; if (s) location.href = slug(s.sci); } });
+
+  $("prev").addEventListener("click", () => step(-1)); $("next").addEventListener("click", () => step(1));
+  $("close").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) map.select(b.dataset.k); });
+  const grab = () => openFrom($("pic").querySelector("img:last-child"));                                   // the photo grows into the species page
+  ["pic", "open", "name"].forEach(i => $(i).addEventListener("click", grab));
+  if (start && document.referrer.includes(slug(start.sci).slice(0, -5))) { grab(); setTimeout(() => openFrom(null), 900); }
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { if (view !== b.dataset.view) { setView(b.dataset.view, true); setMode(b.dataset.view); } map.select(b.dataset.go); $("explore").scrollIntoView(); }));
+
+  // swipe the card to step through snakes
+  const who = $("who"); let x0 = null, y0 = 0, id = null;
+  const drop = d => { who.style.transition = "transform .35s cubic-bezier(.22,.8,.2,1)"; who.style.transform = ""; x0 = null; if (d) step(d); };
+  who.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; x0 = e.clientX; y0 = e.clientY; id = e.pointerId; who.style.transition = "none"; });
+  who.addEventListener("pointermove", e => { if (x0 !== null && e.pointerId === id) who.style.transform = `translateX(${(e.clientX - x0) * .5}px)`; });
+  who.addEventListener("pointerup", e => { if (x0 === null) return; const d = e.clientX - x0; drop(Math.abs(d) > 48 && Math.abs(d) > Math.abs(e.clientY - y0) ? (d < 0 ? 1 : -1) : 0); });
+  who.addEventListener("pointercancel", () => { if (x0 !== null) drop(0); });
 })();
 </script>
 </body>

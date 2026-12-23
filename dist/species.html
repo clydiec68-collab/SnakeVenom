@@ -7,38 +7,52 @@
 <meta name="description" content="All 94 venomous snakes on this site, with both scores. Search, filter and sort.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;600;700&family=Zilla+Slab:ital,wght@0,500;0,600;0,700;1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
 <link rel="stylesheet" href="site.css">
 <style>
-  .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
-  .controls label { display: grid; gap: 4px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .controls input, .controls select { font: 400 0.95rem var(--font-body); padding: 8px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); min-width: 0; }
-  .controls input { width: min(320px, 100%); }
-  th button { all: unset; cursor: pointer; }
-  th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  th button[aria-sort="ascending"]::after { content: " ↑"; }
-  th button[aria-sort="descending"]::after { content: " ↓"; }
-  #list tbody tr { cursor: pointer; }
-  #list tbody tr:hover { background: var(--accent-soft); }
-  #list td a { color: var(--ink); text-decoration: none; font-weight: 600; }
-  .muted { color: var(--muted); }
+  .list-head { display: flex; flex-wrap: wrap; gap: 18px 40px; justify-content: space-between; align-items: end; }
+  .list-head .txt { display: grid; gap: 14px; } .list-head .pick { background: var(--surface); }
+  main > .plain.list-head { padding-bottom: 12px; }
+  .bar2 { position: sticky; top: 74px; z-index: 20; background: var(--bg); padding: 8px 0 12px; }
+  .sub { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; padding: 4px 8px 0; min-height: 50px; } .sub .count { font-weight: 600; } .sub .count a { font-weight: 500; margin-left: 10px; }
+  .sub label { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 0.95rem; } .sub .field { height: 44px; display: inline-flex; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 262px), 1fr)); gap: var(--gap); }
+  .tile { background: var(--surface); border-radius: var(--radius-l); padding: 10px 10px 18px; color: var(--ink); text-decoration: none; display: grid; gap: 12px; align-content: start; transition: background .25s; }
+  .tile:hover { background: var(--accent-soft); } .tile .shot { aspect-ratio: 4 / 3; border-radius: 18px; }
+  .tile .nm { padding: 0 8px; display: grid; line-height: 1.3; } .tile .nm b { font-size: 1.1rem; letter-spacing: -.01em; } .tile .nm i { color: var(--muted); font-size: 0.94rem; }
+  .tile .two { padding: 0 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 0.88rem; color: var(--ink-2); } .tile .two span { display: grid; grid-template-columns: 1fr auto; gap: 5px; } .tile .two b { color: var(--ink); font-variant-numeric: tabular-nums; } .tile .track { grid-column: 1 / -1; height: 7px; }
+  .none { color: var(--ink-2); padding: 24px 8px; }
+  main > section[hidden] { display: none; }
+  main > .pane { background: none; padding: 0; }
+  #list tbody tr { cursor: pointer; } #list tbody tr:hover td, #parts tbody tr:hover td { background: var(--accent-soft); }
+  #list td { vertical-align: middle; } #list td a { color: var(--ink); text-decoration: none; font-weight: 600; } #list td:first-child { min-width: 240px; }
+  #list .who { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 14px; align-items: center; } #list .who img, #list .who .noimg { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--accent-soft); }
+  main > .intro { background: var(--surface); padding: 24px clamp(18px, 3vw, 36px); border-radius: var(--radius-l); } .intro p { max-width: 90ch; color: var(--ink-2); }
+  .parts-wrap { max-height: calc(100svh - 120px); overflow: auto; }
+  #parts thead tr:first-child th { text-align: center; } #parts thead { position: sticky; top: 0; z-index: 3; } #parts thead th { background: var(--inset); }
+  #parts td:first-child, #parts th.sp { position: sticky; left: 0; background: var(--inset); z-index: 2; } #parts thead th.sp { z-index: 3; }
+  #parts td:first-child a { color: var(--ink); font-weight: 600; text-decoration: none; } #parts td:first-child a:hover { text-decoration: underline; }
+  #parts .grp { border-left: 2px solid var(--rule); } #parts td b { font-weight: 600; } #parts td small { display: block; color: var(--muted); font-size: 0.86rem; line-height: 1.3; white-space: nowrap; } #parts td.tot b { color: var(--accent); }
+  #parts .gap { color: var(--muted); } #parts a.fix { font-size: 0.9rem; white-space: nowrap; }
+  @media (max-width: 860px) { .bar2 { position: static; } }
+  @media (max-width: 640px) { #tiles { grid-template-columns: 1fr 1fr; gap: 8px; } .tile { padding: 7px 7px 14px; gap: 8px; border-radius: 20px; } .tile .shot { border-radius: 14px; } .tile .nm b { font-size: 1rem; } .tile .two { gap: 8px; font-size: 0.8rem; } .list-head .pick { width: 100%; } .list-head .pick button { flex: 1; padding-inline: 8px; } #parts td:first-child { max-width: 150px; } #parts td:first-child small { white-space: normal; } }
 </style>
 </head>
 <body data-page="species.html">
 <script src="data.js"></script>
 <script src="common.js"></script>
+<script src="explore.js"></script>
 <main>
-  <section class="col">
-    <span class="eyebrow">Browse</span>
-    <h1>All species</h1>
-    <p class="lede">Every snake in our dataset, with both scores. Sort by any column, or search by common or scientific name.</p>
+  <section class="plain list-head">
+    <div class="txt"><h1>All species</h1><p class="lede">Every snake in our dataset, with both scores. Search by common or scientific name, or narrow it down.</p></div>
+    <div class="pick" id="show" role="group" aria-label="Show as"><button type="button" data-v="photos" aria-pressed="true">Photos</button><button type="button" data-v="table" aria-pressed="false">Table</button><button type="button" data-v="measures" aria-pressed="false">Every measure</button></div>
   </section>
-  <section>
-    <div class="controls">
-      <label for="q">Search<input id="q" type="search" placeholder="e.g. cobra or Naja" autocomplete="off"></label>
-      <label for="fam">Family<select id="fam"><option value="">All families</option><option value="Elapidae">Elapids</option><option value="Viperidae">Vipers</option><option value="Colubridae">Rear-fanged colubrids</option></select></label>
-      <span class="caption" id="count"></span>
-    </div>
+  <div class="bar2"><div class="tools" id="filters"></div>
+    <div class="sub"><span class="count" id="count" aria-live="polite"></span><label id="sorter">Sort by <span class="field"><select id="sort"><option value="comb">Combined score</option><option value="vh">Venom Hazard</option><option value="hr">Human Risk</option><option value="pot">Most toxic (LD50)</option><option value="qty">Most venom</option><option value="common">Name, A to Z</option></select></span></label></div></div>
+
+  <section class="pane" id="photos"><div id="tiles"></div></section>
+
+  <section class="pane" id="table" hidden>
     <div class="table-wrap">
       <table id="list">
         <thead><tr>
@@ -47,50 +61,139 @@
           <th class="r"><button type="button" data-k="vh">Venom Hazard</button></th>
           <th class="r"><button type="button" data-k="hr">Human Risk</button></th>
           <th class="r"><button type="button" data-k="comb" aria-sort="descending">Combined</button></th>
-          <th><button type="button" data-k="grade">Grade</button></th>
+          <th><button type="button" data-k="grade">Data grade</button></th>
         </tr></thead>
         <tbody></tbody>
       </table>
     </div>
   </section>
+
+  <section class="pane" id="measures" hidden>
+      <div class="intro"><p>Each Combined score is built from six measures: two for Venom Hazard and four for Human Risk. This table shows them all side by side, each as a 0 to 100 score with the figure behind it underneath. Click a column heading to sort. If a number looks wrong to you, we want to know: use <b>Suggest a fix</b> on that row to open a GitHub issue with the species’ current figures filled in, then tell us what should change and where it comes from. Open the species to see where every figure comes from, or read <a href="scores.html">how each measure is scored</a>.</p>
+      <p class="caption" id="parts-count" style="margin-top:10px"></p></div>
+      <div class="table-wrap parts-wrap"><table id="parts">
+        <thead>
+          <tr><th class="sp"></th><th colspan="3" class="grp">Venom Hazard</th><th colspan="5" class="grp">Human Risk</th><th colspan="3" class="grp"></th></tr>
+          <tr>
+            <th class="sp"><button type="button" data-k="common">Species</button></th>
+            <th class="r grp" title="How little venom it takes to kill half of test mice, in mg per kg. Lower mg/kg means more toxic, so a higher score."><button type="button" data-k="pot">LD50</button></th>
+            <th class="r" title="The most venom recorded from a single milking."><button type="button" data-k="qty">Yield</button></th>
+            <th class="r" title="Average of the LD50 and yield scores."><button type="button" data-k="vh">Score</button></th>
+            <th class="r grp" title="How often people meet this snake, rated 0 to 10."><button type="button" data-k="enc">Encounter</button></th>
+            <th class="r" title="How readily it bites when disturbed, level 1 to 5."><button type="button" data-k="bite">Bite propensity</button></th>
+            <th class="r" title="How fast an untreated bite becomes serious. Faster onset scores higher because it leaves less time to reach antivenom."><button type="button" data-k="ons">Onset</button></th>
+            <th class="r" title="How easy it is to get the right antivenom. Harder access scores higher."><button type="button" data-k="acc">Antivenom access</button></th>
+            <th class="r" title="Average of the four factors to the left."><button type="button" data-k="hr">Score</button></th>
+            <th class="r grp" title="Equal average of Venom Hazard and Human Risk."><button type="button" data-k="comb" aria-sort="descending">Combined</button></th>
+            <th title="How far to trust the Venom Hazard figures, A (best) to D."><button type="button" data-k="grade">Grade</button></th>
+            <th>Review</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table></div>
+  </section>
 </main>
 <script>
 (function () {
-  var S = SPECIES.slice(), key = "comb", dir = -1;
-  var slug = function (sci) { return "sp-" + sci.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; };
-  var tb = document.querySelector("#list tbody");
-  function val(s, k) { var v = s[k]; if (k === "vh" || k === "hr" || k === "comb") return typeof v === "number" ? v : null; return v == null ? null : String(v).toLowerCase(); }
-  function render() {
-    var q = document.getElementById("q").value.trim().toLowerCase(), f = document.getElementById("fam").value;
-    var rows = S.filter(function (s) {
-      return (!f || s.family === f) && (!q || (s.common + " " + s.sci + " " + (s.other || "")).toLowerCase().indexOf(q) >= 0);
-    }).sort(function (a, b) {
+  var S = SPECIES, $ = function (i) { return document.getElementById(i); }, num = function (v) { return typeof v === "number"; };
+  var key = urlState.get("sort") || "comb", dir, view = urlState.get("show") || "photos", test = null, ready = false;
+  var UP = { common: 1, region: 1, grade: 1 }, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var n1 = function (v) { return Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 }); }, gap = '<span class="gap muted">–</span>';
+  if (["photos", "table", "measures"].indexOf(view) < 0) view = "photos";
+  if (["common", "region", "grade", "comb", "vh", "hr", "pot", "qty", "enc", "bite", "ons", "acc"].indexOf(key) < 0) key = "comb";
+  dir = UP[key] || -1;
+  var ISSUES = "https://github.com/clydiec68-collab/SnakeVenom/issues/new";
+  function fixUrl(s) {
+    var f = function (v) { return typeof v === "number" ? fmt(v) : "missing"; };
+    var body = [
+      "**Species:** " + s.common + " (*" + s.sci + "*)",
+      "**Page:** " + new URL(slug(s.sci), location.href).href,
+      "",
+      "**Current figures**",
+      "- LD50: " + (s.ld50 != null ? s.ld50 + " mg/kg " + (s.route || "") : "none") + " (score " + f(s.pot) + ")",
+      "- Max yield: " + (s.yieldMax != null ? s.yieldMax + " mg" : "none") + " (score " + f(s.qty) + ")",
+      "- Encounter: " + (s.encRaw != null ? s.encRaw + " of 10" : "not rated") + " (score " + f(s.enc) + ")",
+      "- Bite propensity: " + (s.biteRaw != null ? "level " + s.biteRaw + " of 5" : "not scored") + " (score " + f(s.bite) + ")",
+      "- Onset: " + (s.onset || "not recorded") + " (score " + f(s.ons) + ")",
+      "- Antivenom access: " + (s.access || "not recorded") + " (score " + f(s.acc) + ")",
+      "- Venom Hazard " + f(s.vh) + " · Human Risk " + f(s.hr) + " · Combined " + f(s.comb),
+      "",
+      "**Which figure is wrong or missing?**",
+      "",
+      "",
+      "**What should it be?**",
+      "",
+      "",
+      "**Source** (paper, book, antivenom register or link)",
+      ""
+    ].join("\n");
+    return ISSUES + "?title=" + encodeURIComponent("Score review: " + s.common + " (" + s.sci + ")") + "&body=" + encodeURIComponent(body);
+  }
+
+  function val(s, k) { var v = s[k]; if (UP[k]) return v == null ? null : String(v).toLowerCase(); return num(v) ? v : null; }
+  function rows() {
+    return S.filter(function (s) { return !test || test(s); }).sort(function (a, b) {
       var x = val(a, key), y = val(b, key);
       if (x === null && y === null) return a.common.localeCompare(b.common);
-      if (x === null) return 1; if (y === null) return -1;
-      return (x < y ? -1 : x > y ? 1 : 0) * dir;
+      if (x === null) return 1; if (y === null) return -1;                                       // gaps always sort last
+      return (x < y ? -1 : x > y ? 1 : 0) * dir || a.common.localeCompare(b.common);
     });
-    var cell = function (v) { return typeof v === "number" ? fmt(v) : '<span class="muted">–</span>'; };
-    tb.innerHTML = rows.map(function (s) {
-      return '<tr data-href="' + slug(s.sci) + '"><td><a href="' + slug(s.sci) + '">' + s.common + '</a><br><span class="sci muted">' + s.sci + '</span></td><td>' + (s.region || "") +
-        '</td><td class="r num">' + cell(s.vh) + '</td><td class="r num">' + cell(s.hr) + '</td><td class="r num">' + cell(s.comb) + '</td><td>' +
-        (s.grade ? '<span class="tier ' + s.grade + '">' + s.grade + "</span>" : '<span class="muted">–</span>') + "</td></tr>";
-    }).join("");
-    document.getElementById("count").textContent = rows.length + " of " + S.length + " species";
   }
-  document.querySelectorAll("th button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var k = b.getAttribute("data-k");
-      if (k === key) dir = -dir; else { key = k; dir = (k === "vh" || k === "hr" || k === "comb") ? -1 : 1; }
-      document.querySelectorAll("th button").forEach(function (o) { o.removeAttribute("aria-sort"); });
-      b.setAttribute("aria-sort", dir === 1 ? "ascending" : "descending");
-      render();
+  var grade = function (s) { return s.grade ? '<span class="tier ' + s.grade + '">' + s.grade + "</span>" : gap; };
+
+  // ---- photos: tiles are made once, then slide to their new places
+  var tiles = new Map(S.map(function (s) {
+    var a = document.createElement("a"), p = photo(s, "card"); a.className = "tile"; a.href = slug(s.sci);
+    var bar = function (t, v) { return "<span>" + t + "<b>" + (num(v) ? fmt(v) : "–") + '</b><span class="track"><span class="fill" style="display:block;width:' + (num(v) ? v : 0) + '%"></span></span></span>'; };
+    a.innerHTML = '<span class="shot' + (p ? "" : " blank") + '">' + (p ? '<img src="' + p + '" alt="" loading="lazy">' : "No photo yet") + '</span><span class="nm"><b>' + s.common + "</b><i>" + s.sci + '</i></span><span class="two">' + bar("Venom", s.vh) + bar("Risk", s.hr) + "</span>";
+    a.addEventListener("click", function () { openFrom(a.querySelector("img")); });
+    return [s, a];
+  }));
+  function drawTiles(list) {
+    var box = $("tiles"), was = new Map(), lim = innerHeight * 1.5;
+    if (ready && !still) [].forEach.call(box.children, function (e) { was.set(e, e.getBoundingClientRect()); });
+    box.replaceChildren.apply(box, list.map(function (s) { return tiles.get(s); }));
+    if (!list.length) box.innerHTML = '<p class="none">No snake matches. Try fewer filters or a shorter name.</p>';
+    if (ready && !still) list.forEach(function (s) {
+      var e = tiles.get(s), b = e.getBoundingClientRect(), a = was.get(e); if (b.top > lim || b.bottom < -200) return;
+      if (a && Math.abs(a.top) < lim * 1.6) { if (a.left !== b.left || a.top !== b.top) e.animate([{ transform: "translate(" + (a.left - b.left) + "px," + (a.top - b.top) + "px)" }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.22,.8,.2,1)" }); }
+      else e.animate([{ opacity: 0, transform: "scale(.86)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22,.8,.2,1)" });
     });
-  });
-  tb.addEventListener("click", function (e) { var tr = e.target.closest("tr"); if (tr && !e.target.closest("a")) location.href = tr.getAttribute("data-href"); });
-  document.getElementById("q").addEventListener("input", render);
-  document.getElementById("fam").addEventListener("change", render);
-  render();
+  }
+  function drawTable(list) {
+    var cell = function (v) { return '<td class="r num">' + (num(v) ? fmt(v) : gap) + "</td>"; };
+    document.querySelector("#list tbody").innerHTML = list.map(function (s) {
+      var p = photo(s, "thumb");
+      return '<tr data-href="' + slug(s.sci) + '"><td><div class="who">' + (p ? '<img src="' + p + '" alt="" loading="lazy">' : '<span class="noimg"></span>') + '<div><a href="' + slug(s.sci) + '">' + s.common + '</a><br><span class="sci muted">' + s.sci + "</span></div></div></td><td>" + (s.region || "") +
+        "</td>" + cell(s.vh) + cell(s.hr) + cell(s.comb) + "<td>" + grade(s) + "</td></tr>";
+    }).join("");
+  }
+  function drawParts(list) {
+    var cell = function (score, raw, cls) { return '<td class="r num' + (cls ? " " + cls : "") + '">' + (num(score) ? "<b>" + fmt(score) + "</b>" : gap) + (raw ? "<small>" + raw + "</small>" : "") + "</td>"; };
+    document.querySelector("#parts tbody").innerHTML = list.map(function (s) {
+      return '<tr><td><a href="' + slug(s.sci) + '">' + s.common + "</a><small><i>" + s.sci + "</i></small></td>" +
+        cell(s.pot, s.ld50 != null ? n1(s.ld50) + " mg/kg " + (s.route || "") : "no figure", "grp") + cell(s.qty, s.yieldMax != null ? n1(s.yieldMax) + " mg" : "no figure") + cell(s.vh, "", "tot") +
+        cell(s.enc, s.encRaw != null ? s.encRaw + " of 10" : "not rated", "grp") + cell(s.bite, s.biteRaw != null ? "level " + s.biteRaw + " of 5" : "not scored") +
+        cell(s.ons, s.onset ? s.onset.replace(/\s*\(.*\)$/, "") : "not recorded") + cell(s.acc, s.access || "not recorded") + cell(s.hr, "", "tot") +
+        cell(s.comb, s.combRank ? "rank " + s.combRank : "", "tot grp") + "<td>" + grade(s) + '</td><td><a class="fix" href="' + fixUrl(s) + '" target="_blank" rel="noopener">Suggest a fix</a></td></tr>';
+    }).join("");
+  }
+  function render() {
+    var l = rows(), q = new URLSearchParams(location.search); q.delete("show"); q.delete("sort"); q = q.toString();
+    ["photos", "table", "measures"].forEach(function (v) { $(v).hidden = v !== view; }); $("sorter").style.display = view === "photos" ? "" : "none";
+    if (view === "photos") drawTiles(l); else if (view === "table") drawTable(l); else drawParts(l);
+    $("count").innerHTML = (test ? l.length + " of " + S.length : S.length) + ' species <a href="index.html' + (q ? "?" + q : "") + '#explore">See ' + (l.length === 1 ? "it" : "them") + " on the map</a>";
+    document.querySelectorAll("th button").forEach(function (o) { if (o.dataset.k === key) o.setAttribute("aria-sort", dir === 1 ? "ascending" : "descending"); else o.removeAttribute("aria-sort"); });
+    var o = $("sort"); o.value = [].some.call(o.options, function (x) { return x.value === key; }) ? key : ""; ready = true;
+  }
+  document.querySelectorAll("th button").forEach(function (b) { b.addEventListener("click", function () { var k = b.dataset.k; if (k === key) dir = -dir; else { key = k; dir = UP[k] || -1; } render(); }); });
+  $("sort").addEventListener("change", function (e) { key = e.target.value; dir = UP[key] || -1; urlState.set({ sort: key === "comb" ? "" : key }); render(); });
+  document.querySelector("#list tbody").addEventListener("click", function (e) { var tr = e.target.closest("tr"); if (tr && !e.target.closest("a")) location.href = tr.dataset.href; });
+  var full = S.filter(function (s) { return ["pot", "qty", "enc", "bite", "ons", "acc"].every(function (k) { return num(s[k]); }); }).length;
+  $("parts-count").textContent = S.length + " species, " + full + " with all six measures. A dash marks a gap in the data; gaps always sort to the bottom.";
+  pick($("show"), function (v) { view = v; urlState.set({ show: v === "photos" ? "" : v }); render(); })(view, true);
+  snakeFilters($("filters"), function (fn) { test = fn; render(); });
+  document.getElementById("q").addEventListener("keydown", function (e) { if (e.key === "Enter" && test) { var l = rows(); if (l.length) location.href = slug(l[0].sci); } });
 })();
 </script>
 </body>

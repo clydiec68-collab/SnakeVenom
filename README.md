@@ -8,7 +8,7 @@ Everything on the site is generated from one workbook, `data/snake_venom_danger.
 |---|---|
 | `data/snake_venom_danger.xlsx` | The dataset. The only file you edit for content. |
 | `build.py` | Builds the whole site into `dist/`. |
-| `src/` | The fixed pages (home, Scores explained, Venom types, Species list), plus the shared style (`site.css`) and header and footer (`common.js`). |
+| `src/` | The fixed pages (home, Scores explained, Venom types, Species list), plus the shared style (`site.css`), the header, footer and snake search (`common.js`), and the snake map and filters (`explore.js`). |
 | `photos/overrides.csv` | Use it to choose or block a photo by hand. |
 | `photos/photos.json` | Created by the build: the photo chosen for each species and its credit. |
 | `dist/` | The finished site. This is what you upload. |
@@ -79,4 +79,5 @@ Cloudflare serves `sp-daboia-russelii.html` at `/sp-daboia-russelii` automatical
 1. In the workbook, add the species to **Species** and **Scores**, and to **Combined** (copy the formulas down from the row above).
 2. Add at least one Used LD50 row.
 3. Run the QA Checks sheet: every check row should read OK.
-4. Build. The new species gets its own page, a place on the home chart and a row in the species list.
+4. Build. The new species gets its own page, a place on the home page map and a place in the species list.
+5. If the build prints “No region group for…”, add that region's wording to `ZONES` near the end of `build.py`, so the region filter can find the snake.

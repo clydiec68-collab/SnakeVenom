@@ -6,28 +6,19 @@
 <title>Venom Types and Combinations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
 <link rel="stylesheet" href="site.css">
 <style>
-  .effects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  @media (max-width: 700px) { .effects { grid-template-columns: minmax(0, 1fr); } }
-  .fx { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; display: grid; gap: 10px; align-content: start; }
-  .fx header { display: flex; gap: 12px; align-items: center; }
-  .code { display: inline-grid; place-items: center; min-width: 2.1rem; height: 2.1rem; padding: 0 6px; border-radius: 6px; background: var(--ink); color: var(--bg); font: 700 1rem/1 var(--font-data); }
-  .fx dl { margin: 0; display: grid; gap: 8px; font-size: 0.95rem; }
-  .fx dt { font-size: 0.76rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-  .fx dd { margin: 0; color: var(--ink-2); }
-  .combo { display: grid; grid-template-columns: 11rem 3rem minmax(0,1fr); gap: 6px 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--rule); }
-  .combo:last-child { border-bottom: 0; }
-  .codes { display: flex; gap: 4px; flex-wrap: wrap; }
-  .codes .code { min-width: 1.7rem; height: 1.7rem; font-size: 0.82rem; }
-  .code.off { background: transparent; color: var(--rule); border: 1px dashed var(--rule); }
-  .count { font: 500 1.1rem/1.7rem var(--font-data); text-align: right; }
-  .bar { height: 6px; border-radius: 3px; background: var(--accent); margin-top: 6px; }
-  @media (max-width: 620px) { .combo { grid-template-columns: auto 2.4rem; } .combo .sp { grid-column: 1 / -1; } }
-  .factors { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px 28px; }
-  .factors div { display: grid; gap: 4px; border-top: 2px solid var(--ink); padding-top: 10px; }
-  .factors p { font-size: 0.97rem; color: var(--ink-2); }
+  .effects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); } @media (max-width: 860px) { .effects { grid-template-columns: minmax(0, 1fr); } }
+  .fx { background: var(--inset); border-radius: var(--radius-l); padding: clamp(20px, 2.4vw, 34px); display: grid; gap: 18px; align-content: start; } .fx header { display: flex; gap: 16px; align-items: center; } .fx h3 { font-size: 1.4rem; }
+  .code { display: inline-grid; place-items: center; flex: none; width: 3.1rem; height: 3.1rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 1.4rem; line-height: 1; }
+  .fx dl { margin: 0; display: grid; gap: 4px; } .fx dt { color: var(--muted); font-size: 0.95rem; } .fx dd { margin: 0 0 12px; color: var(--ink-2); } .fx dd:last-child { margin: 4px 0 0; }
+  .more-s { all: unset; cursor: pointer; display: inline-block; vertical-align: middle; line-height: 38px; margin: 0 6px 6px 0; font-weight: 600; font-size: 0.94rem; text-decoration: underline; text-underline-offset: .2em; } .more-s:hover { text-decoration-thickness: 2px; } .more-s:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; } a.more-s { color: var(--accent); }
+  .combo { display: grid; grid-template-columns: 11rem 3rem minmax(0,1fr); gap: 8px 22px; align-items: start; padding: 18px 0; border-bottom: 1px solid var(--rule); } .combo:nth-last-child(2) { border-bottom: 0; }
+  .codes { display: flex; gap: 5px; } .codes .code { width: 2.15rem; height: 2.15rem; font-size: 0.98rem; } .code.off { background: transparent; color: var(--muted); font-weight: 500; box-shadow: inset 0 0 0 1.5px var(--rule); }
+  .count { font-weight: 800; font-size: 1.5rem; line-height: 2.15rem; text-align: right; font-variant-numeric: tabular-nums; } .bar { height: 9px; border-radius: 5px; background: var(--accent); margin-top: 10px; }
+  @media (max-width: 700px) { .combo { grid-template-columns: minmax(0, 1fr) auto; } .combo .sp { grid-column: 1 / -1; } }
+  .factors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 28px clamp(24px, 3vw, 44px); } .factors div { display: grid; gap: 8px; align-content: start; } .factors p { color: var(--ink-2); }
 </style>
 </head>
 <body data-page="venom-types.html">
@@ -35,11 +26,10 @@
 <script src="common.js"></script>
 
 <main>
-  <section class="col">
-    <span class="eyebrow">What venom does to the body</span>
+  <section class="plain">
     <h1>Venom types and combinations</h1>
     <p class="lede">Snake venom is a mixture of dozens of proteins, each with its own job. Most venoms combine several kinds of toxin, which is why a single bite can paralyse, stop blood clotting and destroy tissue at the same time.</p>
-    <p>The labels below group toxins by what they do to a person, not by their chemistry. One toxin family can fall under several labels: some phospholipase toxins attack nerves, others break down muscle.</p>
+    <p style="max-width:var(--measure)">The labels below group toxins by what they do to a person, not by their chemistry. One toxin family can fall under several labels: some phospholipase toxins attack nerves, others break down muscle.</p>
   </section>
 
   <section>
@@ -95,7 +85,7 @@
       <h2>Which combinations snakes carry</h2>
       <p>Counted from the venom effects recorded for the 94 species in our dataset. Most rattlesnake and viper venoms fall under haemotoxic; most cobra, krait and sea snake venoms under neurotoxic.</p>
     </div>
-    <figure class="figure" style="margin:0" id="combos" aria-label="Venom effect combinations by number of species"></figure>
+    <figure class="figure" id="combos" aria-label="Venom effect combinations by number of species"></figure>
     <div class="editor"><span class="eyebrow">Editor’s note</span>The workbook now records each effect in its own column. Still to do: 31 species are recorded only as “Hemotoxic” with no subtype, haemorrhagic effects aren’t recorded for any species yet, and every effect needs a source.</div>
   </section>
 
@@ -131,22 +121,22 @@
 <script>
 (function () {
   var S = SPECIES;
-  function codes(e) {
-    e = (e || "").toLowerCase();
-    return { N: /neuro/.test(e), H: /hemo|coag/.test(e), C: /cyto/.test(e), M: /myo/.test(e), K: /cardio/.test(e) };
+  // The first few snakes, with a button that shows the rest in place
+  function chips(list, n) {
+    return list.slice(0, n).map(chip).join("") + (list.length > n ? '<span hidden>' + list.slice(n).map(chip).join("") + '</span><button type="button" class="more-s">Show ' + (list.length - n) + " more</button>" : "");
   }
-  function chip(s) { return '<a class="chip" href="' + slug(s.sci) + '">' + s.common + "</a>"; }
+  document.addEventListener("click", function (e) { var b = e.target.closest("button.more-s"); if (b) { b.previousSibling.hidden = false; b.previousSibling.querySelector("a").focus({ preventScroll: true }); b.remove(); } });
 
   document.querySelectorAll(".ex[data-fx]").forEach(function (dd) {
     var k = dd.getAttribute("data-fx");
-    var list = S.filter(function (s) { return codes(s.effects)[k]; }).sort(function (a, b) { return (b.vh || 0) - (a.vh || 0); });
-    dd.innerHTML = list.slice(0, 6).map(chip).join("") + '<span style="font-size:0.82rem;color:var(--muted)">' + list.length + " species in total</span>";
+    var list = S.filter(function (s) { return fx(s)[k]; }).sort(function (a, b) { return (b.vh || 0) - (a.vh || 0); });
+    dd.innerHTML = chips(list, 6) + '<a class="more-s" href="index.html?venom=' + k + '#explore">See all ' + list.length + " on the map</a>";
   });
 
   var groups = {};
   S.forEach(function (s) {
     if (!s.effects) return;
-    var c = codes(s.effects), key = ["N", "H", "C", "M"].filter(function (k) { return c[k]; }).join("+");
+    var c = fx(s), key = ["N", "H", "C", "M"].filter(function (k) { return c[k]; }).join("+");
     (groups[key] = groups[key] || []).push(s);
   });
   var rows = Object.keys(groups).map(function (k) { return [k, groups[k]]; }).sort(function (a, b) { return b[1].length - a[1].length || a[0].length - b[0].length; });
@@ -157,9 +147,9 @@
     var on = r[0].split("+");
     var badges = ["N", "H", "C", "M"].map(function (k) { return '<span class="code' + (on.indexOf(k) < 0 ? " off" : "") + '" title="' + names[k] + '">' + k + "</span>"; }).join("");
     var sp = r[1].slice().sort(function (a, b) { return a.common.localeCompare(b.common); });
-    var shown = sp.slice(0, 8).map(chip).join("") + (sp.length > 8 ? '<span style="font-size:0.82rem;color:var(--muted)">+' + (sp.length - 8) + " more</span>" : "");
+    var shown = chips(sp, 8);
     return '<div class="combo"><div><div class="codes" aria-label="' + on.map(function (k) { return names[k]; }).join(" + ") + '">' + badges + '</div><div class="bar" style="width:' + (r[1].length / max * 100) + '%"></div></div><div class="count">' + r[1].length + '</div><div class="sp">' + shown + "</div></div>";
-  }).join("") + '<figcaption>N neurotoxic · H haemotoxic · C cytotoxic · M myotoxic. Two species have no effects recorded yet. Cardiotoxic is shown in the species notes, not as a separate group.</figcaption>';
+  }).join("") + '<figcaption>N is neurotoxic, H haemotoxic, C cytotoxic and M myotoxic. Two species have no effects recorded yet. Cardiotoxic is shown in the species notes, not as a separate group.</figcaption>';
 
   var famous = [
     ["Dendroaspis polylepis", "N", "Mainly nerve toxins (dendrotoxins and three-finger toxins). Little damage at the bite site and no major effect on clotting."],
