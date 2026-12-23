@@ -17,6 +17,10 @@ try:
     import openpyxl
 except ImportError:
     sys.exit("openpyxl is missing. Install it with:  pip install openpyxl")
+try:
+    from PIL import Image, ImageOps
+except ImportError:
+    sys.exit("Pillow is missing. Install it with:  pip install pillow")
 warnings.filterwarnings("ignore")
 
 ROOT = Path(__file__).resolve().parent
@@ -192,6 +196,15 @@ def photos(species, fetch, refresh):
     cache_f.write_text(json.dumps(cache, indent=1, ensure_ascii=False), encoding="utf-8")
     return cache
 
+def small_photos(src, name):
+    """Two light copies of each photo: a square thumb for the home page snake, and a tile for the gallery."""
+    out = Path(name).stem + ".webp"
+    with Image.open(src) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        ImageOps.fit(im, (176, 176), Image.LANCZOS).save(DIST / "photos" / "thumb" / out, quality=72, method=6)
+        im.thumbnail((760, 760), Image.LANCZOS)
+        im.save(DIST / "photos" / "card" / out, quality=74, method=6)
+
 # ----------------------------------------------------------------------------- species pages
 FAMILY = {"Elapidae": "Elapid", "Viperidae": "Viper", "Colubridae": "Rear-fanged colubrid"}
 GRADE = {
@@ -210,15 +223,25 @@ def fmt_num(v):
     return f"{v:,.4f}".rstrip("0").rstrip(".") if v < 1 else f"{v:,.1f}".rstrip("0").rstrip(".")
 
 def dim(label, v, text):
-    val = f'<span class="num">{v:.1f}</span>' if isnum(v) else '<span class="num" style="color:var(--muted)">–</span>'
+    val = f'<span class="num">{v:.1f}</span>' if isnum(v) else '<span class="muted">–</span>'
     w = max(0, min(100, v)) if isnum(v) else 0
     return f'<div class="dim"><div class="row"><span>{label}</span>{val}</div><div class="track"><div class="fill" style="width:{w:.1f}%"></div></div><p>{text}</p></div>'
 
-def card(cls, title, q, v, rank, n, body, missing=None):
-    big = f'<span class="big">{v:.1f}</span>' if isnum(v) else '<span class="big" style="font-size:1.3rem;color:var(--muted)">Not scored</span>'
-    rk = f'<div class="rank">Rank<br><b>{rank}</b> of {n}</div>' if isnum(v) and rank else ""
+def big(v): return f'<span class="big">{v:.1f}</span>' if isnum(v) else '<span class="big unscored">Not scored</span>'
+def ranked(v, rank, n): return f'<span class="rank">Rank <b>{rank}</b> of {n}</span>' if isnum(v) and rank else ""
+
+def strip(v, everyone):
+    """Every species' score as a thin line from 0 to 100, with this species picked out."""
+    if not isnum(v): return ""
+    x = lambda a: f"{a * 10:.0f}"
+    rest = "".join(f'<line x1="{x(a)}" x2="{x(a)}" y1="12" y2="34"/>' for a in sorted(everyone))
+    return (f'<svg class="strip" viewBox="0 0 1000 46" preserveAspectRatio="none" aria-hidden="true">{rest}<line class="me" x1="{x(v)}" x2="{x(v)}" y1="5" y2="41"/></svg>'
+            '<div class="strip-ends"><span>0</span><span>Each line is one species</span><span>100</span></div>')
+
+def card(title, q, v, rank, everyone, dims, missing=None):
     miss = f'<p class="caption">{E(missing)}</p>' if missing else ""
-    return f'<article class="score {cls}"><div class="head"><div style="display:grid;gap:2px"><span class="eyebrow">{title}</span><span style="font-size:0.88rem;color:var(--ink-2)">{q}</span>{big}</div>{rk}</div>{miss}{body}</article>'
+    return (f'<article class="score"><div><h3>{title}</h3><p class="q">{q}</p></div><div class="head">{big(v)}{ranked(v, rank, len(everyone))}</div>'
+            f'{miss}{strip(v, everyone)}<div class="dims">{dims}</div></article>')
 
 HEAD = """<!doctype html>
 <html lang="en">
@@ -229,16 +252,22 @@ HEAD = """<!doctype html>
 <meta name="description" content="{desc}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;600;700&family=Zilla+Slab:ital,wght@0,500;0,600;0,700;1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap">
 <link rel="stylesheet" href="site.css">
 </head>
 <body data-page="{page}">
 <script src="common.js"></script>
 """
 
+def tile(sci, photo_info):
+    if photo_info.get(sci, {}).get("file"):
+        return f'<span class="shot"><img src="photos/card/{stem(sci)}.webp" alt="" loading="lazy" onclick="openFrom(this)"></span>'
+    return '<span class="shot blank">No photo yet</span>'
+
 def species_pages(D, photo_info):
     sp, sc, cb = D["sp"], D["sc"], D["cb"]
-    nVH = sum(isnum(s[2]) for s in sc.values()); nHR = sum(isnum(s[4]) for s in sc.values()); nC = sum(isnum(c[11]) for c in cb.values())
+    allVH = [s[2] for s in sc.values() if isnum(s[2])]; allHR = [s[4] for s in sc.values() if isnum(s[4])]
+    nVH, nHR, nC = len(allVH), len(allHR), sum(isnum(c[11]) for c in cb.values())
     pts = [(n, sc[n][2], sc[n][4]) for n in sp if isnum(sc[n][2]) and isnum(sc[n][4])]
     # browse in the list page's default order: Combined high to low, unscored species last A to Z, wrapping round
     order = sorted(sp, key=lambda m: (0, -round(cb[m][11], 1), "") if isnum(cb[m][11]) else (1, 0, (sp[m][1] or m).lower()))
@@ -250,7 +279,8 @@ def species_pages(D, photo_info):
         reason = r[30] if len(r) > 30 else None
         notes = parse_notes(r[20])
         vh, hr, comb = s[2], s[4], c[11]
-        facts = [("Venom", (E(effects) + ' <a href="venom-types.html" style="font-size:0.85rem">what this means</a>') if effects else "Not recorded yet"),
+        facts = [("Family", E(FAMILY.get(fam, fam))), ("Found in", E(region) if region else "Not recorded yet"),
+                 ("Venom", (E(effects) + ' (<a href="venom-types.html">what this means</a>)') if effects else "Not recorded yet"),
                  ("Onset", (E(onset) + ", if untreated") if onset else "Not recorded yet"),
                  ("Antivenom", E(access) if access else "Not recorded yet"),
                  ("Deaths", E(per_year(public(deaths))) if deaths else "No sourced figure yet")]
@@ -263,18 +293,17 @@ def species_pages(D, photo_info):
 
         pot_txt = f"LD50 of {fmt_num(ld)} mg/kg ({E(route)} injection)." if isnum(ld) else "No LD50 figure yet."
         qty_txt = f"Up to {fmt_num(ymax)} mg of venom in a single milking." if isnum(ymax) else "No venom yield figure yet, so no Venom Hazard."
-        vh_card = card("", "Venom Hazard", "How dangerous is the venom itself?", vh, s[3], nVH,
+        vh_card = card("Venom Hazard", "How dangerous is the venom itself?", vh, s[3], allVH,
                        dim("Potency", s[10], pot_txt) + dim("Quantity", s[11], qty_txt), None if isnum(vh) else f"Missing: {vh}.")
         enc_txt = (f"Rated {enc_raw} out of 10. " if isnum(enc_raw) else "Not rated yet. ") + E(reason or "")
         bite_txt = f"Level {bite_raw} of 5: {E(D['bite_scale'].get(bite_raw, ''))}." if isnum(bite_raw) else "Not scored: temperament not documented."
         ons_txt = E(onset) + ". Faster onset scores higher because it leaves less time to reach antivenom." if onset else "Not recorded yet."
         acc_txt = E(access) + "." if access else "Not recorded yet."
-        hr_card = card("", "Human Risk", "How likely is a bite to happen and go badly?", hr, s[5], nHR,
+        hr_card = card("Human Risk", "How likely is a bite to happen and go badly?", hr, s[5], allHR,
                        dim("Encounter", s[12], enc_txt) + dim("Bite propensity", s[13], bite_txt) + dim("Onset", s[14], ons_txt) + dim("Antivenom access", s[15], acc_txt),
                        None if isnum(hr) else "Fewer than three of the four factors are known.")
-        comb_card = card("comb", "Combined", "Both questions averaged", comb, c[12], nC,
-                         '<p style="font-size:0.88rem;color:var(--ink-2)">An equal average of Venom Hazard and Human Risk. Always read it with the two scores beside it.</p>',
-                         None if isnum(comb) else f"Missing: {comb}.")
+        comb_txt = "An equal average of Venom Hazard and Human Risk. Always read it with the two scores above." if isnum(comb) else f"Missing: {E(comb)}."
+        comb_card = f'<article class="score comb">{big(comb)}<div class="txt"><h3>Combined</h3><p>{comb_txt}</p></div>{ranked(comb, c[12], nC)}</article>'
 
         bite_does = " ".join(notes.get("Clinical", [])) or "No clinical summary recorded yet."
         extra = "".join(f"<p><b>{label}.</b> {E(t)}</p>" for k, label in (("Venom", "Venom"), ("Antivenom", "Antivenom source"), ("Taxonomy", "Name and taxonomy")) for t in notes.get(k, []))
@@ -294,39 +323,38 @@ def species_pages(D, photo_info):
         src_html = "".join(f'<tr><td>{a}</td><td class="r num">{b}</td><td>{cc}</td><td>{tierb(t)}</td></tr>' for a, b, cc, t in rows)
         others = [f"LD50 {fmt_num(x[2])} mg/kg ({E(x[3])}) · {E(x[8]).lower()} · grade {E(x[7])}" for x in D["ld"][n] if x[8] != "Used"] + \
                  [f"Yield {fmt_num(x[2])}–{fmt_num(x[3])} mg · {E(x[10]).lower()} · grade {E(x[9])}" for x in D["y"][n] if x[10] != "Used"]
-        others_html = (f'<details><summary style="cursor:pointer;font-weight:600;font-size:0.9rem">Other figures on record ({len(others)})</summary><ul style="margin:8px 0 0;padding-left:1.1em;font-size:0.88rem;display:grid;gap:4px">'
+        others_html = (f'<details class="more"><summary>Other figures on record ({len(others)})</summary><ul class="bullets">'
                        + "".join(f"<li>{o}</li>" for o in others) + "</ul></details>") if others else ""
 
         grade, flags = s[6], public_flags(s[7])
         flag_p = f"<p><b>Flags:</b> {E(flags)}.</p>" if flags else ""
         if grade in GRADE:
-            grade_html = f'<section class="grade"><span class="tier {grade}">{grade}</span><div style="display:grid;gap:6px"><h3>How sure are we?</h3><p>{GRADE[grade]}</p>{flag_p}</div></section>'
+            grade_html = f'<section class="grade"><span class="tier {grade}">{grade}</span><div><h2>How sure are we?</h2><p>{GRADE[grade]}</p>{flag_p}</div></section>'
         else:
-            grade_html = f'<section class="grade"><span class="tier D" style="color:var(--muted)">–</span><div style="display:grid;gap:6px"><h3>How sure are we?</h3><p>No Venom Hazard yet, so no data grade.</p>{flag_p}</div></section>'
+            grade_html = f'<section class="grade"><span class="tier none">–</span><div><h2>How sure are we?</h2><p>No Venom Hazard yet, so no data grade.</p>{flag_p}</div></section>'
 
         sim_html = ""
         if isnum(vh) and isnum(hr):
             near = sorted((math.hypot(a - vh, b - hr), m) for m, a, b in pts if m != n)[:5]
-            sim = "".join(f'<a class="chip" href="{slug(m)}">{E(sp[m][1])} <span class="num" style="color:var(--muted)">{sc[m][2]:.0f} / {sc[m][4]:.0f}</span></a>' for _, m in near)
-            sim_html = f'<section><h2>Similar species</h2><p class="caption">Closest in both Venom Hazard and Human Risk.</p><div>{sim}</div></section>'
+            sim = "".join(f'<a href="{slug(m)}">{tile(m, photo_info)}{E(sp[m][1])}<small>Hazard {sc[m][2]:.0f}, risk {sc[m][4]:.0f}</small></a>' for _, m in near)
+            sim_html = f'<section><div class="col"><h2>Similar species</h2><p>Closest in both Venom Hazard and Human Risk.</p></div><div class="kin-row">{sim}</div></section>'
 
         ph = photo_info.get(n, {})
         if ph.get("file"):
             photo_html = (f'<figure class="photo-fig"><img class="photo-img" src="photos/{ph["file"]}" alt="{E(common)} ({E(n)})" loading="eager">'
                           f'<figcaption class="caption">Photo: {E(ph.get("attribution", ""))}, via <a href="{E(ph.get("page", ""))}" rel="noopener">iNaturalist</a></figcaption></figure>')
         else:
-            photo_html = '<figure class="photo-fig"><div class="photo photo-none" role="img" aria-label="No photo yet">Photo coming soon</div></figure>'
+            photo_html = '<figure class="photo-fig"><div class="photo-none">No photo yet</div></figure>'
         i = order.index(n)
         prv, nxt = order[i - 1], order[(i + 1) % len(order)]
-        pager = (f'<nav class="pager" aria-label="Browse species"><a rel="prev" href="{slug(prv)}"><span>← Previous</span>{E(sp[prv][1])}</a>'
-                 f'<a rel="next" href="{slug(nxt)}"><span>Next →</span>{E(sp[nxt][1])}</a></nav>')
+        pager = (f'<nav class="pager" aria-label="Browse species"><a rel="prev" href="{slug(prv)}"><span>Previous</span>{E(sp[prv][1])}</a>'
+                 f'<a rel="next" href="{slug(nxt)}"><span>Next</span>{E(sp[nxt][1])}</a></nav>')
         aka = f'<span class="aka">Also called {E(other).replace("; ", ", ")}</span>' if other else ""
 
         page = HEAD.format(title=f"{E(common)} | {SITE}", desc=f"{E(common)} ({E(n)}): how dangerous its venom is, how likely a bite is to go badly, and where every number comes from.", page="species.html") + f"""<main class="species-page">
   <div class="crumbs-row"><nav class="crumbs" aria-label="Breadcrumb"><a href="species.html">All species</a> / {E(common)}</nav>{pager}</div>
   <section class="top">
     <div class="ident">
-      <span class="eyebrow">{E(FAMILY.get(fam, fam))} · {E(region)}</span>
       <h1>{E(common)}</h1>
       <span class="sci">{E(n)}</span>
       {aka}
@@ -338,7 +366,7 @@ def species_pages(D, photo_info):
   <section>
     <h2>How it scores</h2>
     <div class="scores">{vh_card}{hr_card}{comb_card}</div>
-    <p class="caption">Scores are relative to the species on this site. Bars run from 0 to 100. <a href="scores.html">How these scores are built</a>.</p>
+    <p class="caption">Scores are relative to the species on this site. <a href="scores.html">How these scores are built</a>.</p>
   </section>
   <section class="with-notes">
     <div class="col">
@@ -346,7 +374,7 @@ def species_pages(D, photo_info):
       <p>{E(bite_does)}</p>
       {extra}
     </div>
-    <aside class="note"><b>If you are bitten</b><p>Get to a hospital that holds antivenom. Keep still, remove rings and watches, and do not cut, suck or tie off the bite. Use the red “Bitten?” button at the top of any page.</p></aside>
+    <aside class="note urgent"><b>If you are bitten</b><p>Get to a hospital that holds antivenom. Keep still, remove rings and watches, and do not cut, suck or tie off the bite. Use the red “Bitten?” button at the top of any page.</p></aside>
   </section>
   <section>
     <h2>The numbers and where they come from</h2>
@@ -363,7 +391,7 @@ def species_pages(D, photo_info):
         (DIST / slug(n)).write_text(page, encoding="utf-8")
 
 # ----------------------------------------------------------------------------- data.js and static pages
-def data_js(D):
+def data_js(D, info):
     out = []
     num = lambda v: round(v, 1) if isnum(v) else v
     for n, r in D["sp"].items():
@@ -372,7 +400,7 @@ def data_js(D):
                         yieldMax=r[11], yTier=r[12], encRaw=r[14], biteRaw=r[15], onset=r[16], access=r[17], deaths=public(r[18]), cfr=public(r[19]),
                         vh=num(s[2]), hr=num(s[4]), comb=num(c[11]), pot=num(s[10]), qty=num(s[11]), enc=num(s[12]), bite=num(s[13]),
                         ons=num(s[14]), acc=num(s[15]), dims=s[16], grade=s[6], flags=public_flags(s[7]),
-                        vhRank=s[3], hrRank=s[5], combRank=c[12]))
+                        vhRank=s[3], hrRank=s[5], combRank=c[12], photo=bool(info.get(n, {}).get("file"))))
     (DIST / "data.js").write_text("window.SPECIES=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) +
                                   ";\nwindow.ANCHORS=" + json.dumps(D["anchors"]) + ";\n", encoding="utf-8")
 
@@ -396,7 +424,7 @@ def static_pages():
 
 def extras(D, base_url):
     (DIST / "404.html").write_text(HEAD.format(title=f"Page not found | {SITE}", desc="Page not found.", page="") +
-        '<main><section class="col"><span class="eyebrow">404</span><h1>Page not found</h1><p class="lede">That page doesn’t exist. Try the <a href="species.html">species list</a> or the <a href="index.html">home page</a>.</p></section></main>\n</body>\n</html>\n', encoding="utf-8")
+        '<main><section class="col"><h1>Page not found</h1><p class="lede">That page doesn’t exist. Try the <a href="species.html">species list</a> or the <a href="index.html">home page</a>.</p></section></main>\n</body>\n</html>\n', encoding="utf-8")
     (DIST / "_headers").write_text("/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n/photos/*\n  Cache-Control: public, max-age=2592000\n", encoding="utf-8")
     lines = ["User-agent: *", "Allow: /"]
     if base_url:
@@ -448,10 +476,12 @@ def main():
     DIST.mkdir()
     print(f"Photos ({'offline' if a.no_photos else 'checking iNaturalist'})")
     info = photos(list(D["sp"]), fetch=not a.no_photos, refresh=a.refresh_photos)
-    (DIST / "photos").mkdir()
+    for d in ("photos", "photos/thumb", "photos/card"): (DIST / d).mkdir()
     for n, c in info.items():
-        if c.get("file"): shutil.copy(PHOTOS / "images" / c["file"], DIST / "photos" / c["file"])
-    data_js(D)
+        if c.get("file"):
+            shutil.copy(PHOTOS / "images" / c["file"], DIST / "photos" / c["file"])
+            small_photos(PHOTOS / "images" / c["file"], c["file"])
+    data_js(D, info)
     static_pages()
     species_pages(D, info)
     extras(D, a.base_url)

@@ -1,20 +1,20 @@
 (function () {
   var pages = [
-    ["index.html", "Home"],
-    ["scores.html", "Scores explained"],
-    ["venom-types.html", "Venom types"],
-    ["species.html", "Species"]
+    ["index.html", "Home", "Home"],
+    ["species.html", "Species", "Species"],
+    ["scores.html", "Scores explained", "Scores"],     // short names fit the menu on one line on a phone
+    ["venom-types.html", "Venom types", "Venom types"]
   ];
   var here = window.PAGE || (document.body && document.body.getAttribute("data-page"));
-  var logo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-4 6-4s3 4 6 4 3-4 4-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="19.5" cy="7" r="2.2" fill="var(--accent)"/></svg>';
+  var logo = '<svg viewBox="0 0 34 22" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M3 15c4.5 0 4.5-9 9-9s4.5 9 9 9 4.5-9 9-9" stroke="currentColor" stroke-width="5.5"/><path d="M3 15c4.5 0 4.5-9 9-9s4.5 9 9 9 4.5-9 9-9" stroke="var(--venom)" stroke-width="5.5" stroke-dasharray="2.2 6.2" stroke-linecap="butt"/></svg>';
   var nav = pages.map(function (p) {
-    return '<a href="' + p[0] + '"' + (p[0] === here ? ' aria-current="page"' : "") + ">" + p[1] + "</a>";
+    return '<a href="' + p[0] + '"' + (p[0] === here ? ' aria-current="page"' : "") + "><span class="long">' + p[1] + '</span><span class="short">' + p[2] + "</span></a>";
   }).join("");
   function mount() {
   var head = document.createElement("div");
   head.innerHTML =
     '<header class="site-head"><div class="in">' +
-    '<a class="brand" href="index.html">' + logo + "Venomous Snakes Explained</a>" +
+    '<a class="brand" href="index.html">' + logo + "<span>Venomous Snakes Explained</span></a>" +
     '<nav class="nav" aria-label="Main">' + nav + "</nav>" +
     '<details class="bitten"><summary>Bitten?</summary><div class="panel">' +
     "<h3>Get to a hospital now</h3>" +
@@ -27,6 +27,9 @@
     "</div></details></div></header>";
   var first = document.body.firstChild;
   while (head.firstChild) document.body.insertBefore(head.firstChild, first);
+  var bitten = document.querySelector(".bitten");       // close on Escape or a click elsewhere
+  document.addEventListener("click", function (e) { if (bitten.open && !bitten.contains(e.target)) bitten.open = false; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bitten.open) { bitten.open = false; bitten.querySelector("summary").focus(); } });
   }
   function mountFoot() {
   var foot = document.createElement("footer");
@@ -54,6 +57,37 @@
   window.fmt = function (v, d) { return v == null ? "–" : Number(v).toFixed(d == null ? 1 : d); };
   window.slug = function (sci) { return "sp-" + sci.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; };
   window.byName = function (sci) { return (window.SPECIES || []).find(function (s) { return s.sci === sci; }); };
+
+  // Photos made by the build: "thumb" (square, small) and "card" (tile size). No photo returns null.
+  window.photo = function (s, size) { return s && s.photo ? "photos/" + size + "/" + slug(s.sci).slice(3, -5) + ".webp" : null; };
+
+  // Tag the photo you click so the browser grows it into the species page's photo.
+  window.openFrom = function (img) {
+    document.querySelectorAll("[data-vt]").forEach(function (o) { o.style.viewTransitionName = ""; delete o.dataset.vt; });
+    if (img) { img.style.viewTransitionName = "snake-photo"; img.dataset.vt = "1"; }
+  };
+  window.addEventListener("pageshow", function (e) { if (e.persisted) openFrom(null); });
+
+  // Turn a .pick group into a single choice with a pill that slides to the pressed button.
+  window.pick = function (box, onPick) {
+    var glide = document.createElement("span"); glide.className = "glide"; box.insertBefore(glide, box.firstChild);
+    var btns = [].slice.call(box.querySelectorAll("button"));
+    function move(still) {
+      var b = btns.find(function (x) { return x.getAttribute("aria-pressed") === "true"; }); if (!b) return;
+      if (still) glide.style.transition = "none";
+      glide.style.width = b.offsetWidth + "px"; glide.style.height = b.offsetHeight + "px";
+      glide.style.transform = "translate(" + b.offsetLeft + "px," + b.offsetTop + "px)";
+      if (still) { glide.offsetWidth; glide.style.transition = ""; }
+    }
+    function set(v, quiet) {
+      btns.forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.v === v)); });
+      move(quiet); if (!quiet) onPick(v);
+    }
+    btns.forEach(function (b) { b.addEventListener("click", function () { if (b.getAttribute("aria-pressed") !== "true") set(b.dataset.v); }); });
+    new ResizeObserver(function () { move(true); }).observe(box);
+    if (document.fonts) document.fonts.ready.then(function () { move(true); });
+    return set;
+  };
 
   // Chart labels: try spots around each point and keep the first that covers no other point, label, caption or the plot edge.
   // labels: [{x, y, text}], pts: [{x, y}] (every plotted point), box: {l, t, r, b} in SVG units.
