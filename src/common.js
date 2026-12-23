@@ -8,7 +8,7 @@
   var here = window.PAGE || (document.body && document.body.getAttribute("data-page"));
   var logo = '<svg viewBox="0 0 34 22" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M3 15c4.5 0 4.5-9 9-9s4.5 9 9 9 4.5-9 9-9" stroke="currentColor" stroke-width="5.5"/><path d="M3 15c4.5 0 4.5-9 9-9s4.5 9 9 9 4.5-9 9-9" stroke="var(--venom)" stroke-width="5.5" stroke-dasharray="2.2 6.2" stroke-linecap="butt"/></svg>';
   var nav = pages.map(function (p) {
-    return '<a href="' + p[0] + '"' + (p[0] === here ? ' aria-current="page"' : "") + "><span class="long">' + p[1] + '</span><span class="short">' + p[2] + "</span></a>";
+    return '<a href="' + p[0] + '"' + (p[0] === here ? ' aria-current="page"' : "") + '><span class="long">' + p[1] + '</span><span class="short">' + p[2] + "</span></a>";
   }).join("");
   function mount() {
   var head = document.createElement("div");
