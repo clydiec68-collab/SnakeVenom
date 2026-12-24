@@ -1,0 +1,3 @@
+#!/bin/bash
+# first and last frame of every plate, for a quick check
+mkdir -p out/ends; while read k d; do echo "$k $d"; done < out/plates.txt | nice xargs -P4 -L1 bash -c 'a=${0%_*}; b=${0##*_}; [ -f out/ends/$0.b.jpg ] || PAGE="plates.html?sp=$a&shot=$b&secs=$1" node render.mjs still 0.05 out/ends/$0.a.jpg $(echo "$1-0.1"|bc) out/ends/$0.b.jpg'

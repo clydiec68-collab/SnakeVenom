@@ -76,11 +76,12 @@ function headRelief(spec, point) {
   for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) {
     const [x, y, z] = xyz((i + 0.5) / W, ((j + 0.5) / H * 2 - 1) * Math.PI), a = q(x), b = q(y), c = q(z);
     let d1 = 99, d2 = 99;
-    for (let u = -reach; u <= reach; u++) for (let v = -reach; v <= reach; v++) for (let w = -reach; w <= reach; w++) {
+    if (h.plate) for (const s of S) { const d = Math.hypot(x - s[0], y - s[1], (z - s[2]) * 0.8) - s[3]; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    else for (let u = -reach; u <= reach; u++) for (let v = -reach; v <= reach; v++) for (let w = -reach; w <= reach; w++) {
       const list = grid.get(key(a + u, b + v, c + w)); if (!list) continue;
       for (const k of list) { const s = S[k], d = Math.hypot(x - s[0], y - s[1], (z - s[2]) * 0.8) - s[3]; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
     }
-    H0[j * W + i] = smooth(0, h.plate ? 0.010 : 0.015, d2 - d1);
+    H0[j * W + i] = smooth(0, h.plate ? 0.013 : 0.015, d2 - d1);
   }
   // the mouth line and the nostril are cut into the same relief
   const out = new Uint8Array(W * H * 4);
@@ -90,7 +91,7 @@ function headRelief(spec, point) {
       const th = ((j + 0.5) / H * 2 - 1) * Math.PI, k = j * W + i, a = Math.abs(th);
       const cut = gauss(a - m, 0.022) * on, lip = gauss(Math.abs(a - m) - 0.09, 0.045) * on;
       const nd = Math.hypot((t - h.nostril[0]) * 3.1, (a - h.nostril[1]) * 0.55) / h.nostril[2];
-      const pit = 1 - smooth(0.75, 1.15, nd);
+      let pit = 1 - smooth(0.75, 1.15, nd); if (h.pit) pit = Math.max(pit, 1 - smooth(0.7, 1.2, Math.hypot((t - h.pit[0]) * 3.1, (a - h.pit[1]) * 0.55) / h.pit[2]));
       H0[k] = H0[k] * (1 - cut) + lip * 0.55 - cut * 1.5 - pit * 1.5;
       out[k * 4 + 2] = clamp(1 - cut * 0.92 - pit * 0.9) * 255;
       out[k * 4 + 3] = 255;
@@ -134,7 +135,7 @@ export class Snake {
     g.setAttribute('aData', new THREE.BufferAttribute(this.data, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
     this.skin = new THREE.Mesh(g, this.material()); this.skin.castShadow = this.skin.receiveShadow = true; this.skin.frustumCulled = false;
     this.group.add(this.skin);
-    this.buildEyes(); this.buildTongue();
+    this.buildEyes(); this.buildTongue(); if (spec.rattle) this.buildRattle();
     this.frames = Array.from({ length: R + 1 }, () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), n: new THREE.Vector3(), b: new THREE.Vector3() }));
   }
 
@@ -165,14 +166,14 @@ export class Snake {
     const hc = document.createElement('canvas'); hc.width = hc.height = 1024; sp.paintHead(hc.getContext('2d'), 1024, 1024, this);
     const hpat = new THREE.CanvasTexture(hc); hpat.colorSpace = THREE.SRGBColorSpace; hpat.wrapT = THREE.RepeatWrapping; hpat.anisotropy = 4; hpat.flipY = false;
     const m = new THREE.MeshPhysicalMaterial({ roughness: sp.roughness ?? 0.5, metalness: 0, envMapIntensity: 1, specularIntensity: sp.specular ?? 0.7 });
-    const U = { uPat: { value: pat }, uHead: { value: hpat }, uHRel: { value: headRelief(sp, this.headPoint) }, uTile: { value: tile.nrm }, uInfo: { value: tile.info }, uRows: { value: sp.rows }, uRelief: { value: sp.relief ?? 0.55 }, uHeadRelief: { value: sp.headRelief ?? 1 }, uLen: { value: sp.length }, uHL: { value: sp.headLength } };
+    const U = { uPat: { value: pat }, uHead: { value: hpat }, uHRel: { value: headRelief(sp, this.headPoint) }, uTile: { value: tile.nrm }, uInfo: { value: tile.info }, uRows: { value: sp.rows }, uRelief: { value: sp.relief ?? 0.55 }, uHeadRelief: { value: sp.headRelief ?? 1 }, uCell: { value: sp.cell ?? 0.86 }, uLen: { value: sp.length }, uHL: { value: sp.headLength } };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aTan, aData; attribute vec2 aMet; varying vec4 vD; varying vec3 vT, vB; varying vec2 vM; varying float vW;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aData; vM = aMet; vW = aTan.w; vT = normalize(normalMatrix * aTan.xyz); vB = normalize(cross(normalize(normalMatrix * normal), vT));');
       s.fragmentShader = s.fragmentShader.replace('void main() {', `
         varying vec4 vD; varying vec3 vT, vB; varying vec2 vM; varying float vW;
-        uniform sampler2D uPat, uHead, uHRel, uTile, uInfo; uniform float uRows, uRelief, uHeadRelief, uLen, uHL;
+        uniform sampler2D uPat, uHead, uHRel, uTile, uInfo; uniform float uRows, uRelief, uHeadRelief, uLen, uHL, uCell;
         vec3 gN; float gAO, gRough;
         float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         void skin(out vec3 col){
@@ -187,7 +188,7 @@ export class Snake {
             vec2 at = vec2(vD.x + off.x * perU, (vD.y + off.y * 2.0 / uRows) * 0.5 + 0.5);
             vec2 here = vec2(vD.x, vD.y * 0.5 + 0.5);
             vec2 dx = dFdx(here), dy = dFdy(here);
-            c = mix(textureGrad(uPat, here, dx, dy).rgb, textureGrad(uPat, mix(here, at, 0.86), dx, dy).rgb, lod);
+            c = mix(textureGrad(uPat, here, dx, dy).rgb, textureGrad(uPat, mix(here, at, uCell), dx, dy).rgb, lod);
             float r = h21(cell + 0.5);
             c *= mix(1.0, 0.86 + 0.26 * r, lod);
             c *= mix(1.0, 0.80 + 0.45 * inf.z, lod);
@@ -220,7 +221,7 @@ export class Snake {
     const g = x.createRadialGradient(256, 256, 20, 256, 256, 190); e.iris.forEach((k, i) => g.addColorStop(i / (e.iris.length - 1), k)); x.fillStyle = g; x.beginPath(); x.arc(256, 256, 192, 0, TAU); x.fill();
     for (let i = 0; i < 1500; i++) { const a = rand() * TAU, r0 = 40 + rand() * 90, r1 = r0 + 20 + rand() * 60; x.strokeStyle = rand() < 0.5 ? `rgba(40,18,4,${0.10 + rand() * 0.25})` : `rgba(255,225,160,${0.05 + rand() * 0.2})`; x.lineWidth = 0.6 + rand() * 1.8; x.beginPath(); x.moveTo(256 + Math.cos(a) * r0, 256 + Math.sin(a) * r0); x.lineTo(256 + Math.cos(a + 0.05) * Math.min(r1, 190), 256 + Math.sin(a + 0.05) * Math.min(r1, 190)); x.stroke(); }
     x.lineWidth = 16; x.strokeStyle = 'rgba(15,7,3,.75)'; x.beginPath(); x.arc(256, 256, 188, 0, TAU); x.stroke();
-    x.fillStyle = '#030202'; x.beginPath(); if (e.slit) { x.moveTo(256, 92); x.quadraticCurveTo(256 + e.slit * 2, 256, 256, 420); x.quadraticCurveTo(256 - e.slit * 2, 256, 256, 92); } else x.arc(256, 256, e.pupil || 100, 0, TAU); x.fill();
+    x.fillStyle = '#030202'; x.beginPath(); if (e.slit) { x.moveTo(256, 92); x.quadraticCurveTo(256 + e.slit * 2, 256, 256, 420); x.quadraticCurveTo(256 - e.slit * 2, 256, 256, 92); } else if (e.key) { x.ellipse(236, 256, 96, 44, 0, 0, TAU); x.moveTo(396, 256); x.ellipse(330, 256, 70, 20, 0, 0, TAU); } else x.arc(256, 256, e.pupil || 100, 0, TAU); x.fill();
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3 });
     // a dome whose uv is a flat projection, so the iris sits square on the eye
@@ -252,18 +253,23 @@ export class Snake {
     for (let i = R; i >= 0; i--) {   // tail to head: keep the back upward, but let it roll through steep lifts
       const f = F[i]; prev.addScaledVector(f.t, -prev.dot(f.t)).normalize();
       up.set(0, 1, 0).addScaledVector(f.t, -f.t.y); const w = up.length();
-      if (w > 1e-3) prev.lerp(up.divideScalar(w), 0.25 * w * w).normalize();
+      if (w > 0.5) { up.divideScalar(w); if (up.dot(prev) > 0) prev.lerp(up, 0.25 * smooth(0.5, 0.95, w)).normalize(); }
       f.n.copy(prev).addScaledVector(f.t, -prev.dot(f.t)).normalize(); f.b.crossVectors(f.t, f.n); prev.copy(f.n);
     }
     const P = this.pos, W = SEG + 1, br = opts.breath || 0, ground = opts.ground; let k = 0;
     for (let i = 0; i <= R; i++) {
       const f = F[i], u = this.s[i] / L, onHead = i <= HEAD_RINGS;
+      const hd = S.hood, spread = hd ? (opts.hood ?? 0) * Math.pow(smooth(hd.from, hd.peak, u) * smooth(hd.to, hd.peak + (hd.to - hd.peak) * 0.25, u), 0.8) : 0;
+      const tl = S.paddle ? smooth(S.paddle.from, S.paddle.from + 0.05, u) : 0;
       const swell = 1 + 0.075 * br * smooth(0.10, 0.22, u) * smooth(0.62, 0.42, u);
       for (let j = 0; j <= SEG; j++, k++) {
         let x, y;
         if (onHead) { x = this.hx[k]; y = this.hy[k]; } else {
           const th = (j / SEG * 2 - 1) * Math.PI, r = this.rad[i];
-          x = Math.sin(th) * r * (S.flat || 1.06) * swell; y = Math.cos(th) * r * (Math.cos(th) > 0 ? 0.96 : 0.86) * swell;
+          const j0 = smooth(S.headLength, S.headLength * 1.7, this.s[i]); x = Math.sin(th) * r * (1 + ((S.flat || 1.06) - 1) * j0) * swell; y = Math.cos(th) * r * (1 - (Math.cos(th) > 0 ? 0.04 : 0.14) * j0) * swell;
+          if (S.ridge) y += r * S.ridge * gauss(th, 0.3);
+          if (spread) { const e = Math.abs(Math.sin(th)); x *= 1 + spread * (hd.width - 1); y = y * (1 - 0.45 * spread) - spread * r * hd.cup * e * e; }
+          if (tl) { x *= 1 - 0.72 * tl; y *= 1 + (S.paddle.height - 1) * tl; }
         }
         let px = f.p.x + f.b.x * x + f.n.x * y, py = f.p.y + f.b.y * x + f.n.y * y, pz = f.p.z + f.b.z * x + f.n.z * y;
         if (ground) { const g = ground(px, pz) - 0.01; if (py < g + 0.05) { const d = g + 0.05 - py; py = g + 0.05 * Math.exp(-d / 0.05); px += f.b.x * Math.sign(x) * Math.min(d, 0.12) * 0.35; pz += f.b.z * Math.sign(x) * Math.min(d, 0.12) * 0.35; } }
@@ -286,7 +292,7 @@ export class Snake {
     }
     const f0 = F[2]; for (let j = 0; j <= SEG; j++) { N[j * 3] = f0.t.x; N[j * 3 + 1] = f0.t.y; N[j * 3 + 2] = f0.t.z; }
     for (const a of ['position', 'normal', 'aTan', 'aMet']) this.geo.attributes[a].needsUpdate = true;
-    this.placeEyes(opts); this.placeTongue(opts.flick || { out: 0 });
+    this.placeEyes(opts); this.placeTongue(opts.flick || { out: 0 }); if (this.rattle) this.placeRattle(opts.shake || 0);
   }
 
   ringAt(t) { const s = t * this.spec.headLength; let i = 0; while (i < HEAD_RINGS && this.s[i] < s) i++; return this.frames[i]; }
@@ -300,6 +306,17 @@ export class Snake {
       M.makeBasis(X, Y, Z); m.quaternion.setFromRotationMatrix(M);
       m.position.copy(f.p).addScaledVector(f.b, x).addScaledVector(f.n, y).addScaledVector(Z, -e.sink * e.r * hl);
     }
+  }
+
+  // a stack of loose, interlocking horn segments on the tail tip
+  buildRattle() {
+    const n = this.spec.rattle, prof = []; for (let i = 0; i < n; i++) { const r = 0.115 * (1 - 0.35 * i / n), z = i * 0.082; prof.push(new THREE.Vector2(r * 0.72, z), new THREE.Vector2(r, z + 0.018), new THREE.Vector2(r * 0.97, z + 0.034), new THREE.Vector2(r * 0.80, z + 0.046), new THREE.Vector2(r * 0.88, z + 0.060), new THREE.Vector2(r * 0.66, z + 0.080)); } prof.push(new THREE.Vector2(0.001, n * 0.082 + 0.02));
+    const g = new THREE.LatheGeometry(prof, 28); g.scale(1, 1, 0.62); this.rattle = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: '#b59a6c', roughness: 0.48, envMapIntensity: 0.7 })); this.rattle.castShadow = this.rattle.receiveShadow = true; this.rattle.frustumCulled = false; this.group.add(this.rattle);
+  }
+
+  placeRattle(shake) {
+    const f = this.frames[this.R - 3], Y = f.t.clone().negate().addScaledVector(f.b, shake * 0.28).normalize(), Z = f.b.clone().addScaledVector(Y, -f.b.dot(Y)).normalize(), X = new THREE.Vector3().crossVectors(Y, Z);
+    this.rattle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Z, Y, X)); this.rattle.position.copy(f.p).addScaledVector(Y, -0.03);
   }
 
   placeTongue({ out = 0, wave = 0, bend = 0 }) {

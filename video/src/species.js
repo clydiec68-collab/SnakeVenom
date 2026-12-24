@@ -2,10 +2,10 @@
 import { curve, rng, smooth } from './snake.js';
 const PI = Math.PI;
 
-const speckle = (x, w, h, n, seed, cols, r0, r1) => { const R = rng(seed); for (let i = 0; i < n; i++) { x.fillStyle = cols[Math.floor(R() * cols.length)]; x.beginPath(); x.ellipse(R() * w, R() * h, r0 + R() * r1, (r0 + R() * r1) * 0.8, R() * 3, 0, 7); x.fill(); } };
+export const speckle = (x, w, h, n, seed, cols, r0, r1) => { const R = rng(seed); for (let i = 0; i < n; i++) { x.fillStyle = cols[Math.floor(R() * cols.length)]; x.beginPath(); x.ellipse(R() * w, R() * h, r0 + R() * r1, (r0 + R() * r1) * 0.8, R() * 3, 0, 7); x.fill(); } };
 
 // small, irregular scales (vipers) plus rows of lip scales along the mouth
-const viperSeeds = (mouth, mouthEnd, eye, size = 0.034) => xyz => {
+export const viperSeeds = (mouth, mouthEnd, eye, size = 0.034) => xyz => {
   const R = rng(11), out = [], lips = [], step = 0.054;
   let last = null; for (let t = 0.012; t < mouthEnd + 0.04; t += 0.002) { const p = xyz(t, mouth(t)); if (last && Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]) < step) continue; last = p; lips.push(t); }
   const girth = t => Math.max(0.05, Math.hypot(...xyz(t, 1.6).slice(0, 2)));
