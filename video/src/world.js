@@ -113,15 +113,18 @@ export class Lens {
     const v = 'varying vec2 uv_; void main(){ uv_ = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', U = { tC: { value: this.rt.texture }, tD: { value: this.rt.depthTexture }, tB: { value: this.half.texture }, near: { value: 0.1 }, far: { value: 100 }, focus: { value: 5 }, ap: { value: 0.03 }, px: { value: new THREE.Vector2(1 / w, 1 / h) }, time: { value: 0 }, expo: { value: 1 }, fade: { value: 1 }, shade: { value: 0 }, sat: { value: 1.08 } }; this.u = U;
     const lib = `varying vec2 uv_; uniform sampler2D tC, tD, tB; uniform float near, far, focus, ap, time, expo, fade, shade, sat; uniform vec2 px;
       float dist(vec2 u){ float z = texture2D(tD, u).x; return near * far / (far - z * (far - near)); }
-      float coc(float d){ return clamp(ap * (d - focus) / d, -1.0, 1.0) * 26.0; }`;
+      float coc(float d){ return clamp(ap * (d - focus) / d, -1.0, 1.0) * 26.0; }
+      bool ok(vec3 c){ return c.r >= 0.0 && c.r < 1e4 && c.g >= 0.0 && c.g < 1e4 && c.b >= 0.0 && c.b < 1e4; } // a broken pixel must not spread
+      float b2(vec2 p){ return p.x < 0.5 ? (p.y < 0.5 ? 0.0 : 3.0) : (p.y < 0.5 ? 2.0 : 1.0); }
+      float bayer(vec2 p){ return (4.0 * b2(mod(p, 2.0)) + b2(floor(p / 2.0))) / 16.0; }`;
     this.blur = new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, depthTest: false, depthWrite: false, fragmentShader: lib + `
-      void main(){ float c0 = coc(dist(uv_)); vec3 s = min(texture2D(tC, uv_).rgb, vec3(12.0)); float w = 1.0, best = abs(c0), rot = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832;
-        for (int i = 1; i < 32; i++) { float f = float(i), r = sqrt(f / 32.0) * 26.0, a = f * 2.39996 + rot; vec2 u = uv_ + vec2(cos(a), sin(a)) * r * px; float c = coc(dist(u)); float reach = c > c0 ? min(abs(c), abs(c0) + 1.5) : abs(c); float k = smoothstep(r - 2.0, r + 1.0, reach); s += min(texture2D(tC, u).rgb, vec3(12.0)) * k; w += k; if (c < c0) best = max(best, k * abs(c)); }
+      void main(){ float c0 = coc(dist(uv_)); vec3 s = texture2D(tC, uv_).rgb; float w = 1.0; if (ok(s)) s = min(s, vec3(12.0)); else { s = vec3(0.0); w = 1e-4; } float best = abs(c0), rot = bayer(mod(floor(gl_FragCoord.xy), 4.0)) * 6.2832;
+        for (int i = 1; i < 32; i++) { float f = float(i), r = sqrt(f / 32.0) * 26.0, a = f * 2.39996 + rot; vec2 u = uv_ + vec2(cos(a), sin(a)) * r * px; float c = coc(dist(u)); float reach = c > c0 ? min(abs(c), abs(c0) + 1.5) : abs(c); float k = smoothstep(r - 2.0, r + 1.0, reach); vec3 q = texture2D(tC, u).rgb; if (!ok(q)) k = 0.0; else s += min(q, vec3(12.0)) * k; w += k; if (c < c0) best = max(best, k * abs(c)); }
         gl_FragColor = vec4(s / w, best); }` });
     this.out = new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, depthTest: false, depthWrite: false, fragmentShader: lib + `
       vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
       float n(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time) * 43758.5453); }
-      void main(){ vec4 b = vec4(0.0); float spread = 1.6 + 0.17 * texture2D(tB, uv_).a; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) b += texture2D(tB, uv_ + vec2(float(i), float(j)) * px * spread) * (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0); b /= 16.0; vec3 c = mix(texture2D(tC, uv_).rgb, b.rgb, smoothstep(0.8, 2.6, b.a)) * expo;
+      void main(){ vec4 b = vec4(0.0); for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) b += texture2D(tB, uv_ + (vec2(float(i), float(j)) - 1.5) * 2.0 * px); b /= 16.0; vec3 raw = texture2D(tC, uv_).rgb; vec3 c = (ok(raw) ? mix(raw, b.rgb, smoothstep(0.8, 2.6, b.a)) : b.rgb) * expo;
         vec2 q = uv_ - 0.5; c *= 1.0 - 0.55 * smoothstep(0.25, 0.85, length(q * vec2(1.0, 0.8)));
         c *= 1.0 - shade * smoothstep(0.62, 0.0, uv_.x) * 0.72;
         c = aces(c * 0.86); c = pow(c, vec3(1.0 / 2.2)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, sat);
