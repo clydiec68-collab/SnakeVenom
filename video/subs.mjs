@@ -1,0 +1,8 @@
+// Writes the subtitle file: node subs.mjs <out.srt>
+import fs from 'node:fs'; import { timeline } from './src/scenes.js';
+const tl = timeline(JSON.parse(fs.readFileSync('audio/voice.json'))), T = t => { const m = Math.round(t * 1000), p = (n, w = 2) => String(n).padStart(w, '0'); return `${p(m / 3600000 | 0)}:${p((m / 60000 | 0) % 60)}:${p((m / 1000 | 0) % 60)},${p(m % 1000, 3)}`; }, cues = [];
+for (const s of tl.subs) { const parts = []; let cur = []; const len = a => a.map(w => w[0]).join(' ').length; s.words.forEach((w, i) => { cur.push(w); const rest = s.words.slice(i + 1); if (rest.length && ((len(cur) > 45 && /[,:]$/.test(w[0]) && len(rest) > 12) || (len(cur) + rest[0][0].length > 78))) { parts.push(cur); cur = []; } }); parts.push(cur); for (const p of parts) cues.push([p[0][1], p.at(-1)[2], p.map(w => w[0]).join(' ')]); }
+const wrap = t => { if (t.length <= 42) return t; const w = t.split(' '); let best = 1, d = 1e9; for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' ').length, k = Math.abs(a - (t.length - a - 1)); if (k < d) { d = k; best = i; } } return w.slice(0, best).join(' ') + '\n' + w.slice(best).join(' '); };
+const fix = t => t.replace(/L D fifty/g, 'LD50').replace('This was, Venomous', 'This was Venomous');
+cues.forEach((c, i) => { const n = cues[i + 1]?.[0] ?? tl.end; c[1] = Math.min(n - 0.05, Math.max(c[1] + 0.35, c[0] + 1.1)); });
+fs.writeFileSync(process.argv[2], cues.map((c, i) => `${i + 1}\n${T(c[0])} --> ${T(c[1])}\n${wrap(fix(c[2]))}\n`).join('\n')); console.log(cues.length, 'subtitles; longest line', Math.max(...cues.flatMap(c => wrap(fix(c[2])).split('\n').map(x => x.length))));
