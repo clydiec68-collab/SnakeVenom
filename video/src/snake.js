@@ -1,0 +1,323 @@
+// A procedural, animated snake: one lofted skin (head + body), overlapping
+// scales, painted pattern, wet eyes and a flicking forked tongue.
+// Units: 1 = 10 cm. Angle around the body: 0 = spine, +-PI = belly.
+import * as THREE from 'three';
+
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const gauss = (x, s) => Math.exp(-(x * x) / (2 * s * s));
+
+export function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// Smooth interpolation through [x, y] keys (monotone cubic, so no overshoot)
+export function curve(keys) {
+  const n = keys.length, X = keys.map(k => k[0]), Y = keys.map(k => k[1]);
+  const d = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]);
+  return x => {
+    if (x <= X[0]) return Y[0]; if (x >= X[n - 1]) return Y[n - 1];
+    let i = 0; while (x > X[i + 1]) i++;
+    const h = X[i + 1] - X[i], t = (x - X[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * Y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * Y[i + 1] + (t3 - t2) * h * m[i + 1];
+  };
+}
+
+// ---------- tiling scale relief, baked once ----------
+let tileCache;
+function scaleTile() {
+  if (tileCache) return tileCache;
+  const N = 256, z = new Float32Array(N * N), info = new Uint8Array(N * N * 4), nrm = new Uint8Array(N * N * 4);
+  const HL = 1.32, HW = 0.68;
+  const field = (a, b) => {
+    let best = -9, ca = 0, cb = 0;
+    for (let i = -2; i <= 3; i++) for (let j = -1; j <= 3; j++) {
+      if ((i + j) & 1) continue;
+      const x = a - i, y = b - j; if (x < -1.05 || x > HL) continue;
+      const w = HW * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x) / (x > 0 ? HL : 1.5), 2.6)), 0.62);
+      if (Math.abs(y) >= w) continue;
+      const q = y / w;
+      const h = 0.34 * x + 0.30 * Math.pow(1 - q * q, 0.6) + 0.10 * Math.exp(-(y * y) / 0.016) * smooth(-1, -0.2, x) - 0.16 * smooth(0.8, HL, x);
+      if (h > best) { best = h; ca = i; cb = j; }
+    }
+    if (best < -8) best = -0.42;
+    return [best, ca - a, cb - b];
+  };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const [h, da, db] = field((i + 0.5) / N * 2, (j + 0.5) / N * 2), k = j * N + i;
+    z[k] = h;
+    info[k * 4] = clamp(da / 4 + 0.5) * 255; info[k * 4 + 1] = clamp(db / 4 + 0.5) * 255;
+    info[k * 4 + 2] = clamp(h * 0.5 + 0.5) * 255; info[k * 4 + 3] = 255;
+  }
+  const at = (i, j) => z[((j + N) % N) * N + ((i + N) % N)], px = 2 / N;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const gx = clamp((at(i + 1, j) - at(i - 1, j)) / (2 * px), -3.2, 3.2), gy = clamp((at(i, j + 1) - at(i, j - 1)) / (2 * px), -3.2, 3.2);
+    let occ = 0; for (let a = 0; a < 16; a++) { const r = 5 + (a & 1) * 7, t = a / 16 * TAU; occ += Math.max(0, at(i + Math.round(Math.cos(t) * r), j + Math.round(Math.sin(t) * r)) - at(i, j)); }
+    const k = (j * N + i) * 4;
+    nrm[k] = (gx / 6.4 + 0.5) * 255; nrm[k + 1] = (gy / 6.4 + 0.5) * 255; nrm[k + 2] = clamp(1 - occ / 16 * 2.6) * 255; nrm[k + 3] = 255;
+  }
+  const mk = (d, mip) => { const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = mip ? THREE.LinearFilter : THREE.NearestFilter; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter; t.generateMipmaps = mip; if (mip) t.anisotropy = 4; t.needsUpdate = true; return t; };
+  return (tileCache = { nrm: mk(nrm, true), info: mk(info, false) });
+}
+
+// ---------- head relief: a weighted cell pattern of small scales or big plates ----------
+// `seeds` = [t, angle, weight] ; t runs snout (0) to neck (1)
+function headRelief(spec, point) {
+  const W = 1024, H = 1024, H0 = new Float32Array(W * H), h = spec.head, hl = spec.headLength, cell = 0.05;
+  const xyz = (t, a) => { const [x, y] = point(t, a); return [x / hl, y / hl, t]; };
+  const S = h.seeds(xyz).map(s => [...xyz(s[0], s[1]), s[2] || 0]), grid = new Map(), key = (a, b, c) => ((a + 64) * 128 + b + 64) * 128 + c + 8, q = v => Math.floor(v / cell);
+  S.forEach((s, i) => { const k = key(q(s[0]), q(s[1]), q(s[2])); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
+  const reach = h.reach || 2;
+  for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) {
+    const [x, y, z] = xyz((i + 0.5) / W, ((j + 0.5) / H * 2 - 1) * Math.PI), a = q(x), b = q(y), c = q(z);
+    let d1 = 99, d2 = 99;
+    for (let u = -reach; u <= reach; u++) for (let v = -reach; v <= reach; v++) for (let w = -reach; w <= reach; w++) {
+      const list = grid.get(key(a + u, b + v, c + w)); if (!list) continue;
+      for (const k of list) { const s = S[k], d = Math.hypot(x - s[0], y - s[1], (z - s[2]) * 0.8) - s[3]; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    }
+    H0[j * W + i] = smooth(0, h.plate ? 0.010 : 0.015, d2 - d1);
+  }
+  // the mouth line and the nostril are cut into the same relief
+  const out = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W; i++) {
+    const t = (i + 0.5) / W, m = h.mouth(t), on = smooth(h.mouthEnd, h.mouthEnd - 0.05, t);
+    for (let j = 0; j < H; j++) {
+      const th = ((j + 0.5) / H * 2 - 1) * Math.PI, k = j * W + i, a = Math.abs(th);
+      const cut = gauss(a - m, 0.022) * on, lip = gauss(Math.abs(a - m) - 0.09, 0.045) * on;
+      const nd = Math.hypot((t - h.nostril[0]) * 3.1, (a - h.nostril[1]) * 0.55) / h.nostril[2];
+      const pit = 1 - smooth(0.75, 1.15, nd);
+      H0[k] = H0[k] * (1 - cut) + lip * 0.55 - cut * 1.5 - pit * 1.5;
+      out[k * 4 + 2] = clamp(1 - cut * 0.92 - pit * 0.9) * 255;
+      out[k * 4 + 3] = 255;
+    }
+  }
+  const at = (i, j) => H0[((j + H) % H) * W + clamp(i, 0, W - 1)];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = (j * W + i) * 4, gx = (at(i + 1, j) - at(i - 1, j)) / 2, gy = (at(i, j + 1) - at(i, j - 1)) / 2;
+    out[k] = clamp(gx / 0.6 + 0.5) * 255; out[k + 1] = clamp(gy / 0.6 + 0.5) * 255;
+    out[k + 2] *= 0.72 + 0.28 * clamp(at(i, j));
+  }
+  const tex = new THREE.DataTexture(out, W, H); tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
+  return tex;
+}
+
+const HEAD_RINGS = 132, SEG = 96;
+
+export class Snake {
+  constructor(spec) {
+    this.spec = spec; this.group = new THREE.Group();
+    const BODY = spec.bodyRings || 620, R = this.R = HEAD_RINGS + BODY, L = spec.length, hl = spec.headLength;
+    // rest-shape arrays
+    this.s = new Float32Array(R + 1);           // distance from the snout tip
+    for (let i = 0; i <= R; i++) this.s[i] = i <= HEAD_RINGS ? hl * Math.pow(i / HEAD_RINGS, 1.55) : hl + (L - hl) * Math.pow((i - HEAD_RINGS) / BODY, 1.0);
+    this.rad = new Float32Array(R + 1); this.phase = new Float32Array(R + 1);
+    for (let i = 0; i <= R; i++) { this.rad[i] = Math.max(0.004, spec.radius(this.s[i] / L)); }
+    for (let i = 1; i <= R; i++) this.phase[i] = this.phase[i - 1] + (this.s[i] - this.s[i - 1]) / (0.86 * TAU * Math.max(0.05, (this.rad[i] + this.rad[i - 1]) / 2) / spec.rows);
+    const V = (R + 1) * (SEG + 1);
+    this.pos = new Float32Array(V * 3); this.nor = new Float32Array(V * 3); this.tan = new Float32Array(V * 4); this.data = new Float32Array(V * 4); this.met = new Float32Array(V * 2);
+    this.buildHeadShape();
+    let k = 0;
+    for (let i = 0; i <= R; i++) for (let j = 0; j <= SEG; j++, k++) {
+      const v = j / SEG * 2 - 1;
+      this.data.set([this.s[i] / L, v, this.phase[i], i <= HEAD_RINGS ? this.s[i] / hl : 1 + (this.s[i] - hl) / hl], k * 4);
+    }
+    const idx = new Uint32Array(R * SEG * 6); k = 0;
+    for (let i = 0; i < R; i++) for (let j = 0; j < SEG; j++) { const a = i * (SEG + 1) + j, b = a + SEG + 1; idx.set([a, b, a + 1, b, b + 1, a + 1], k); k += 6; }
+    const g = this.geo = new THREE.BufferGeometry();
+    const dyn = (n, a, s) => { const b = new THREE.BufferAttribute(a, s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); };
+    dyn('position', this.pos, 3); dyn('normal', this.nor, 3); dyn('aTan', this.tan, 4); dyn('aMet', this.met, 2);
+    g.setAttribute('aData', new THREE.BufferAttribute(this.data, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    this.skin = new THREE.Mesh(g, this.material()); this.skin.castShadow = this.skin.receiveShadow = true; this.skin.frustumCulled = false;
+    this.group.add(this.skin);
+    this.buildEyes(); this.buildTongue();
+    this.frames = Array.from({ length: R + 1 }, () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), n: new THREE.Vector3(), b: new THREE.Vector3() }));
+  }
+
+  // cross-section offsets (side, up) for every head vertex, in rest pose
+  buildHeadShape() {
+    const h = this.spec.head, hl = this.spec.headLength, neck = this.rad[HEAD_RINGS];
+    this.hx = new Float32Array((HEAD_RINGS + 1) * (SEG + 1)); this.hy = new Float32Array(this.hx.length);
+    const at = this.headPoint = (t, th) => {
+      const cap = Math.sqrt(1 - Math.pow(1 - Math.min(t / h.snout, 1), 2.2)), join = smooth(0.86, 1, t);
+      const w = h.width(t) * hl * cap, up = h.top(t) * hl * cap, dn = h.bottom(t) * hl * cap;
+      const e = h.square(t), sn = Math.sin(th), cs = Math.cos(th);
+      let x = Math.sign(sn) * Math.pow(Math.abs(sn), e) * w, y = Math.sign(cs) * Math.pow(Math.abs(cs), e) * (cs > 0 ? up : dn);
+      const a = Math.abs(th), [et, ea] = h.eye;
+      let bump = h.brow * gauss(t - et - 0.01, 0.085) * gauss(a - ea + 0.36, 0.15) - h.socket * gauss(t - et, 0.052) * gauss(a - ea, 0.2);
+      bump += h.lip * gauss(a - h.mouth(t) + 0.12, 0.12) * smooth(0.02, 0.12, t) * smooth(h.mouthEnd + 0.05, h.mouthEnd - 0.1, t);
+      bump -= h.lip * 0.8 * gauss(a - h.mouth(t), 0.035) * smooth(h.mouthEnd, h.mouthEnd - 0.06, t);
+      const q = Math.hypot(x, y) || 1; x += x / q * bump * hl; y += y / q * bump * hl;
+      return [x + (Math.sin(th) * neck - x) * join, y + (Math.cos(th) * neck - y) * join];
+    };
+    let k = 0;
+    for (let i = 0; i <= HEAD_RINGS; i++) for (let j = 0; j <= SEG; j++, k++) { const [x, y] = at(this.s[i] / hl, (j / SEG * 2 - 1) * Math.PI); this.hx[k] = x; this.hy[k] = y; }
+  }
+
+  material() {
+    const sp = this.spec, tile = scaleTile();
+    const cv = document.createElement('canvas'); cv.width = 4096; cv.height = 1024; sp.paint(cv.getContext('2d'), cv.width, cv.height, this);
+    const pat = new THREE.CanvasTexture(cv); pat.colorSpace = THREE.SRGBColorSpace; pat.wrapT = THREE.RepeatWrapping; pat.anisotropy = 4; pat.flipY = false;
+    const hc = document.createElement('canvas'); hc.width = hc.height = 1024; sp.paintHead(hc.getContext('2d'), 1024, 1024, this);
+    const hpat = new THREE.CanvasTexture(hc); hpat.colorSpace = THREE.SRGBColorSpace; hpat.wrapT = THREE.RepeatWrapping; hpat.anisotropy = 4; hpat.flipY = false;
+    const m = new THREE.MeshPhysicalMaterial({ roughness: sp.roughness ?? 0.5, metalness: 0, envMapIntensity: 1, specularIntensity: sp.specular ?? 0.7 });
+    const U = { uPat: { value: pat }, uHead: { value: hpat }, uHRel: { value: headRelief(sp, this.headPoint) }, uTile: { value: tile.nrm }, uInfo: { value: tile.info }, uRows: { value: sp.rows }, uRelief: { value: sp.relief ?? 0.55 }, uHeadRelief: { value: sp.headRelief ?? 1 }, uLen: { value: sp.length }, uHL: { value: sp.headLength } };
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, U);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aTan, aData; attribute vec2 aMet; varying vec4 vD; varying vec3 vT, vB; varying vec2 vM; varying float vW;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aData; vM = aMet; vW = aTan.w; vT = normalize(normalMatrix * aTan.xyz); vB = normalize(cross(normalize(normalMatrix * normal), vT));');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', `
+        varying vec4 vD; varying vec3 vT, vB; varying vec2 vM; varying float vW;
+        uniform sampler2D uPat, uHead, uHRel, uTile, uInfo; uniform float uRows, uRelief, uHeadRelief, uLen, uHL;
+        vec3 gN; float gAO, gRough;
+        float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        void skin(out vec3 col){
+          float th = vD.y * PI; vec2 q = vec2(vD.z, vD.y * 0.5 * uRows);
+          float hw = 1.0 - smoothstep(0.80, 1.06, vD.w);
+          vec2 fw = fwidth(q); float lod = 1.0 - smoothstep(0.35, 1.1, max(fw.x, fw.y));
+          vec3 c = vec3(0.0); vec2 g = vec2(0.0); float ao = 1.0; gRough = 0.0;
+          if (hw < 1.0) {
+            vec4 tl = texture2D(uTile, q * 0.5), inf = texture2D(uInfo, q * 0.5);
+            vec2 off = (inf.xy - 0.5) * 4.0, cell = floor(q + off + 0.5);
+            float perU = vM.x;                       // pattern u per unit of scale phase
+            vec2 at = vec2(vD.x + off.x * perU, (vD.y + off.y * 2.0 / uRows) * 0.5 + 0.5);
+            vec2 here = vec2(vD.x, vD.y * 0.5 + 0.5);
+            vec2 dx = dFdx(here), dy = dFdy(here);
+            c = mix(textureGrad(uPat, here, dx, dy).rgb, textureGrad(uPat, mix(here, at, 0.86), dx, dy).rgb, lod);
+            float r = h21(cell + 0.5);
+            c *= mix(1.0, 0.86 + 0.26 * r, lod);
+            c *= mix(1.0, 0.80 + 0.45 * inf.z, lod);
+            float belly = smoothstep(2.28, 2.42, abs(th));
+            g = (tl.xy - 0.5) * 6.4 * uRelief; ao = tl.z;
+            float sc = fract(q.x * 0.5); g = mix(g, vec2(-0.5 * smoothstep(0.86, 1.0, sc) + 0.08, 0.0), belly); ao = mix(ao, 1.0 - 0.45 * smoothstep(0.9, 1.0, sc), belly);
+            gRough = (r - 0.5) * 0.12;
+          }
+          if (hw > 0.0) {
+            vec2 hu = vec2(clamp(vD.w, 0.0, 1.0), vD.y * 0.5 + 0.5);
+            vec4 rl = texture2D(uHRel, hu); vec3 hc = texture2D(uHead, hu).rgb;
+            vec2 hg = (rl.xy - 0.5) * 0.6 * 1024.0 * vec2(1.0 / max(0.2, vW), 1.0 / max(0.04, vM.y * 6.2832)) * 0.0075 * uHeadRelief;
+            c = mix(c, hc, hw); g = mix(g, hg, hw); ao = mix(ao, rl.z, hw);
+          }
+          gAO = mix(1.0, ao, 0.9); col = c * mix(0.45, 1.0, ao);
+          vec3 N0 = normalize(vNormal); gN = normalize(N0 - normalize(vT) * g.x - normalize(vB) * g.y);
+        }
+        void main() {`)
+        .replace('#include <map_fragment>', 'vec3 skinCol; skin(skinCol); diffuseColor.rgb *= skinCol;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + gRough + (1.0 - gAO) * 0.5, 0.08, 1.0);')
+        .replace('#include <normal_fragment_maps>', 'normal = gN;')
+        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO * gAO;');
+    };
+    return m;
+  }
+
+  buildEyes() {
+    const e = this.spec.eye, r = e.r * this.spec.headLength, c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), rand = rng(7);
+    x.fillStyle = '#0b0705'; x.fillRect(0, 0, 512, 512);
+    const g = x.createRadialGradient(256, 256, 20, 256, 256, 190); e.iris.forEach((k, i) => g.addColorStop(i / (e.iris.length - 1), k)); x.fillStyle = g; x.beginPath(); x.arc(256, 256, 192, 0, TAU); x.fill();
+    for (let i = 0; i < 1500; i++) { const a = rand() * TAU, r0 = 40 + rand() * 90, r1 = r0 + 20 + rand() * 60; x.strokeStyle = rand() < 0.5 ? `rgba(40,18,4,${0.10 + rand() * 0.25})` : `rgba(255,225,160,${0.05 + rand() * 0.2})`; x.lineWidth = 0.6 + rand() * 1.8; x.beginPath(); x.moveTo(256 + Math.cos(a) * r0, 256 + Math.sin(a) * r0); x.lineTo(256 + Math.cos(a + 0.05) * Math.min(r1, 190), 256 + Math.sin(a + 0.05) * Math.min(r1, 190)); x.stroke(); }
+    x.lineWidth = 16; x.strokeStyle = 'rgba(15,7,3,.75)'; x.beginPath(); x.arc(256, 256, 188, 0, TAU); x.stroke();
+    x.fillStyle = '#030202'; x.beginPath(); if (e.slit) { x.moveTo(256, 92); x.quadraticCurveTo(256 + e.slit * 2, 256, 256, 420); x.quadraticCurveTo(256 - e.slit * 2, 256, 256, 92); } else x.arc(256, 256, e.pupil || 100, 0, TAU); x.fill();
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3 });
+    // a dome whose uv is a flat projection, so the iris sits square on the eye
+    const geo = new THREE.SphereGeometry(r, 48, 32), p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / r * 0.5, 0.5 + p.getY(i) / r * 0.5);
+    this.eyes = [-1, 1].map(side => { const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = true; m.userData.side = side; this.group.add(m); return m; });
+  }
+
+  buildTongue() {
+    const T = this.TN = 34, K = 8; this.tpos = new Float32Array(2 * (T + 1) * K * 3);
+    const idx = []; for (let f = 0; f < 2; f++) for (let i = 0; i < T; i++) for (let j = 0; j < K; j++) { const o = f * (T + 1) * K, a = o + i * K + j, b = o + i * K + (j + 1) % K; idx.push(a, b, a + K, a + K, b, b + K); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.tpos, 3)); g.setIndex(idx);
+    this.tongue = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: this.spec.tongue || '#1a0f10', roughness: 0.42, envMapIntensity: 0.35, side: THREE.DoubleSide })); this.tongue.castShadow = true; this.tongue.frustumCulled = false; this.group.add(this.tongue);
+  }
+
+  // `path` = centreline from tail to head as Vector3[]; the snout sits at its end
+  // (or at arc length `headAt`). opts: breath 0..1, flick {out, wave}
+  pose(path, opts = {}) {
+    const n = path.length, L = this.spec.length, S = this.spec, cum = this.cum && this.cum.length === n ? this.cum : (this.cum = new Float32Array(n));
+    for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + path[i].distanceTo(path[i - 1]);
+    const head = opts.headAt ?? cum[n - 1], F = this.frames, R = this.R;
+    let c = n - 2;
+    for (let i = 0; i <= R; i++) {
+      const at = Math.max(0, head - this.s[i]); while (c > 0 && cum[c] > at) c--;
+      F[i].p.lerpVectors(path[c], path[c + 1], clamp((at - cum[c]) / Math.max(1e-6, cum[c + 1] - cum[c])));
+    }
+    for (let i = 0; i <= R; i++) F[i].t.subVectors(F[Math.max(0, i - 2)].p, F[Math.min(R, i + 2)].p).normalize(); // points to the snout
+    const up = new THREE.Vector3(), prev = new THREE.Vector3(0, 1, 0);
+    for (let i = R; i >= 0; i--) {   // tail to head: keep the back upward, but let it roll through steep lifts
+      const f = F[i]; prev.addScaledVector(f.t, -prev.dot(f.t)).normalize();
+      up.set(0, 1, 0).addScaledVector(f.t, -f.t.y); const w = up.length();
+      if (w > 1e-3) prev.lerp(up.divideScalar(w), 0.25 * w * w).normalize();
+      f.n.copy(prev).addScaledVector(f.t, -prev.dot(f.t)).normalize(); f.b.crossVectors(f.t, f.n); prev.copy(f.n);
+    }
+    const P = this.pos, W = SEG + 1, br = opts.breath || 0, ground = opts.ground; let k = 0;
+    for (let i = 0; i <= R; i++) {
+      const f = F[i], u = this.s[i] / L, onHead = i <= HEAD_RINGS;
+      const swell = 1 + 0.075 * br * smooth(0.10, 0.22, u) * smooth(0.62, 0.42, u);
+      for (let j = 0; j <= SEG; j++, k++) {
+        let x, y;
+        if (onHead) { x = this.hx[k]; y = this.hy[k]; } else {
+          const th = (j / SEG * 2 - 1) * Math.PI, r = this.rad[i];
+          x = Math.sin(th) * r * (S.flat || 1.06) * swell; y = Math.cos(th) * r * (Math.cos(th) > 0 ? 0.96 : 0.86) * swell;
+        }
+        let px = f.p.x + f.b.x * x + f.n.x * y, py = f.p.y + f.b.y * x + f.n.y * y, pz = f.p.z + f.b.z * x + f.n.z * y;
+        if (ground) { const g = ground(px, pz) - 0.01; if (py < g + 0.05) { const d = g + 0.05 - py; py = g + 0.05 * Math.exp(-d / 0.05); px += f.b.x * Math.sign(x) * Math.min(d, 0.12) * 0.35; pz += f.b.z * Math.sign(x) * Math.min(d, 0.12) * 0.35; } }
+        P[k * 3] = px; P[k * 3 + 1] = py; P[k * 3 + 2] = pz;
+      }
+    }
+    // normals, tangents and texture metrics from the posed surface
+    const N = this.nor, T = this.tan, M = this.met; k = 0;
+    for (let i = 0; i <= R; i++) {
+      const i0 = Math.max(0, i - 1), i1 = Math.min(R, i + 1), dph = Math.max(1e-5, this.phase[i1] - this.phase[i0]), perU = (this.s[i1] - this.s[i0]) / L / dph;
+      for (let j = 0; j <= SEG; j++, k++) {
+        const jl = j === 0 ? SEG - 1 : j - 1, jr = j === SEG ? 1 : j + 1;
+        const a = (i0 * W + j) * 3, b = (i1 * W + j) * 3, l = (i * W + jl) * 3, r = (i * W + jr) * 3;
+        const tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2], sx = P[r] - P[l], sy = P[r + 1] - P[l + 1], sz = P[r + 2] - P[l + 2];
+        let nx = sz * ty - sy * tz, ny = sx * tz - sz * tx, nz = sy * tx - sx * ty; const q = Math.hypot(nx, ny, nz);
+        if (q > 1e-10) { nx /= q; ny /= q; nz /= q; } else { nx = F[i].t.x; ny = F[i].t.y; nz = F[i].t.z; }
+        const tl = Math.hypot(tx, ty, tz) || 1; N[k * 3] = nx; N[k * 3 + 1] = ny; N[k * 3 + 2] = nz;
+        T[k * 4] = tx / tl; T[k * 4 + 1] = ty / tl; T[k * 4 + 2] = tz / tl; T[k * 4 + 3] = i <= HEAD_RINGS ? tl / Math.max(1e-6, (this.s[i1] - this.s[i0]) / this.spec.headLength) : 1; M[k * 2] = perU; M[k * 2 + 1] = Math.hypot(this.hx[k] || 0, this.hy[k] || 0) || this.rad[i];
+      }
+    }
+    const f0 = F[2]; for (let j = 0; j <= SEG; j++) { N[j * 3] = f0.t.x; N[j * 3 + 1] = f0.t.y; N[j * 3 + 2] = f0.t.z; }
+    for (const a of ['position', 'normal', 'aTan', 'aMet']) this.geo.attributes[a].needsUpdate = true;
+    this.placeEyes(opts); this.placeTongue(opts.flick || { out: 0 });
+  }
+
+  ringAt(t) { const s = t * this.spec.headLength; let i = 0; while (i < HEAD_RINGS && this.s[i] < s) i++; return this.frames[i]; }
+
+  placeEyes(opts) {
+    const e = this.spec.eye, [t, a] = this.spec.head.eye, f = this.ringAt(t), hl = this.spec.headLength, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4();
+    for (const m of this.eyes) {
+      const sd = m.userData.side, [x, y] = this.headPoint(t, a * sd);
+      Z.copy(f.b).multiplyScalar(sd * 0.94).addScaledVector(f.n, 0.22).addScaledVector(f.t, 0.26).normalize();
+      Y.copy(f.n).addScaledVector(Z, -f.n.dot(Z)).normalize(); X.crossVectors(Y, Z);
+      M.makeBasis(X, Y, Z); m.quaternion.setFromRotationMatrix(M);
+      m.position.copy(f.p).addScaledVector(f.b, x).addScaledVector(f.n, y).addScaledVector(Z, -e.sink * e.r * hl);
+    }
+  }
+
+  placeTongue({ out = 0, wave = 0, bend = 0 }) {
+    this.tongue.visible = out > 0.02; if (!this.tongue.visible) return;
+    const f = this.frames[1], hl = this.spec.headLength, len = hl * 0.80 * out, T = this.TN, P = this.tpos, y0 = this.headPoint(0.03, this.spec.head.mouth(0.03))[1];
+    const c = new THREE.Vector3(), prev = new THREE.Vector3(), d = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(); let k = 0;
+    for (let q = 0; q < 2; q++) for (let i = 0; i <= T; i++) {
+      const at = w => { const fork = smooth(0.55, 1, w) * out, lift = Math.sin(wave) * 0.42 * w * w + 0.10 * w * w * w; return c.copy(f.p).addScaledVector(f.t, -hl * 0.06 + len * w * (1 - 0.16 * Math.abs(Math.sin(wave)) * w)).addScaledVector(f.n, y0 + len * lift).addScaledVector(f.b, (q ? 1 : -1) * len * 0.20 * fork * fork + bend * len * w * w); };
+      const w = i / T; prev.copy(at(Math.max(0, w - 0.02))); d.copy(at(Math.min(1, w + 0.02))).sub(prev).normalize(); at(w);
+      A.crossVectors(d, f.n).normalize(); B.crossVectors(A, d); const r = hl * 0.014 * (1 - 0.86 * smooth(0.5, 1, w));
+      for (let j = 0; j < 8; j++) { const t = j / 8 * TAU, ca = Math.cos(t) * r * 1.3, sb = Math.sin(t) * r * 0.75; P[k++] = c.x + A.x * ca + B.x * sb; P[k++] = c.y + A.y * ca + B.y * sb; P[k++] = c.z + A.z * ca + B.z * sb; }
+    }
+    this.tongue.geometry.attributes.position.needsUpdate = true; this.tongue.geometry.computeVertexNormals();
+  }
+}
+
+// A smooth curve through control points, resampled evenly
+export function spline(pts, step = 0.04) {
+  const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); c.arcLengthDivisions = pts.length * 24;
+  return c.getSpacedPoints(Math.ceil(c.getLength() / step));
+}

@@ -1,0 +1,13 @@
+// Usage: node render.mjs still <time> <out.jpg> [...]   |   node render.mjs film <out-dir> <fps> [worker/workers]
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = path.dirname(new URL(import.meta.url).pathname), repo = path.dirname(root), types = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json' };
+const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]), f = /^\/(dist|photos)\//.test(u) ? path.join(repo, u) : path.join(root, u); if (!f.startsWith(repo) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); }).listen(0);
+await new Promise(r => srv.once('listening', r));
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/ReadPixels/.test(m.text())) console.log('[page]', m.text().slice(0, 1500)); }); p.on('pageerror', e => console.log('[error]', e.stack));
+const [, , mode, ...a] = process.argv; await p.goto(`http://localhost:${srv.address().port}/${process.env.PAGE || 'sample.html'}`); await p.waitForFunction('window.ready', null, { timeout: 180000 }); await p.evaluate(() => document.fonts.ready);
+if (mode === 'still') for (let i = 0; i < a.length; i += 2) { const t0 = Date.now(); if (a[i].startsWith('look:')) console.log(await p.evaluate(v => window.look(...v), a[i].slice(5).split(',').map(Number))); else await p.evaluate(t => { window.renderFrame(t); }, +a[i]); await p.screenshot({ path: a[i + 1], type: 'jpeg', quality: 92 }); console.log(a[i], Date.now() - t0, 'ms'); }
+else { const [dir, fps, part = '0/1'] = a, [w, n] = part.split('/').map(Number), end = await p.evaluate('END'), N = Math.round(end * fps); fs.mkdirSync(dir, { recursive: true }); const t0 = Date.now(); let done = 0;
+  for (let i = w; i < N; i += n) { const f = path.join(dir, String(i).padStart(6, '0') + '.jpg'); if (fs.existsSync(f)) continue; await p.evaluate(t => { window.renderFrame(t); }, i / fps); await p.screenshot({ path: f + '.tmp', type: 'jpeg', quality: 95 }); fs.renameSync(f + '.tmp', f); if (++done % 50 === 0) console.log(part, i, '/', N, ((Date.now() - t0) / done).toFixed(0), 'ms/frame'); } }
+await b.close(); srv.close();

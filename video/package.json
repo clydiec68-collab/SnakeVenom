@@ -1,0 +1,9 @@
+{
+  "name": "snakevenom-video",
+  "private": true,
+  "type": "module",
+  "description": "Renders the SnakeVenom YouTube film from the site's own data",
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

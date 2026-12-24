@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>SnakeVenom sample</title>
+<style>@font-face{font-family:Onest;src:url(fonts/onest.woff2);font-weight:400 800}*{margin:0;box-sizing:border-box}body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:Onest;color:#edf7e8;position:relative}canvas{position:absolute;inset:0;width:1920px;height:1080px}
+#scrim{position:absolute;inset:680px 0 0;background:linear-gradient(#0000,#0b1a13c8);opacity:0}
+.o{position:absolute;opacity:0;text-shadow:0 2px 24px #0009}
+#name{left:110px;top:300px}#name h1{font-size:112px;font-weight:750;letter-spacing:-.035em;line-height:.98}#name i{display:block;font-size:38px;color:#cbe0cb;margin-top:20px}
+#tox{left:110px;top:650px;display:flex;gap:26px;align-items:center}#tox b{font-size:112px;font-weight:800;letter-spacing:-.05em;line-height:1;color:#b6ec6a}#tox b sup{font-size:48px;letter-spacing:0}#tox p{font-size:32px;line-height:1.35}#tox small{font-size:26px;color:#cbe0cb}
+#grade{left:110px;top:806px;display:flex;gap:16px;align-items:center;font-size:25px;background:#260500cc;color:#ffd0c7;padding:14px 22px 14px 14px;border-radius:99px;text-shadow:none}#grade b{background:#ff5f4a;color:#260500;border-radius:99px;padding:7px 18px;font-weight:750}
+#photo{right:90px;top:80px;width:470px;background:#12352bee;border-radius:22px;padding:14px;text-shadow:none}#photo img{width:100%;height:286px;object-fit:cover;border-radius:12px;display:block}#photo p{font-size:19px;line-height:1.35;padding:12px 6px 2px;color:#cbe0cb}#photo b{color:#edf7e8;font-size:22px}
+#enc{left:110px;bottom:84px}#enc .big{font-size:60px;font-weight:750;letter-spacing:-.03em;display:flex;align-items:center;gap:26px}#enc .dots{display:flex;gap:8px}#enc .dots u{width:22px;height:22px;border-radius:9px;background:#b6ec6a}#enc p{font-size:32px;margin-top:12px;color:#edf7e8}
+#again{left:110px;bottom:84px;right:110px}#again h2{font-size:52px;font-weight:750;letter-spacing:-.03em;margin-bottom:24px}#again div{display:flex;gap:14px}#again span{opacity:0;font-size:27px;font-weight:600;background:#12352bf0;padding:16px 24px;border-radius:99px;text-shadow:none;white-space:nowrap}#again span b{color:#b6ec6a;font-weight:800;margin-right:10px}</style>
+<canvas width="1920" height="1080"></canvas>
+<div id="scrim"></div>
+<div class="o" id="name"><h1>Russell’s<br>viper</h1><i></i></div>
+<div class="o" id="tox"><b></b><p></p></div>
+<div class="o" id="grade"></div>
+<div class="o" id="photo"><img src="/dist/photos/daboia-russelii.jpg"><p></p></div>
+<div class="o" id="enc"><div class="big">Encounter <span class="dots"></span></div><p></p></div>
+<div class="o" id="again"><h2></h2><div></div></div>
+<script src="/dist/data.js"></script>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="src/sample-overlay.js"></script>
+<script type="module" src="src/sample.js"></script>
