@@ -152,6 +152,7 @@ export class Snake {
       let bump = h.brow * gauss(t - et - 0.01, 0.085) * gauss(a - ea + 0.36, 0.15) - h.socket * gauss(t - et, 0.052) * gauss(a - ea, 0.2);
       bump += h.lip * gauss(a - h.mouth(t) + 0.12, 0.12) * smooth(0.02, 0.12, t) * smooth(h.mouthEnd + 0.05, h.mouthEnd - 0.1, t);
       bump -= h.lip * 0.8 * gauss(a - h.mouth(t), 0.035) * smooth(h.mouthEnd, h.mouthEnd - 0.06, t);
+      if (h.horn) bump += h.horn * gauss(t - 0.075, 0.020) * gauss(a - 0.42, 0.17);   // small nose horns
       const q = Math.hypot(x, y) || 1; x += x / q * bump * hl; y += y / q * bump * hl;
       return [x + (Math.sin(th) * neck - x) * join, y + (Math.cos(th) * neck - y) * join];
     };
@@ -248,6 +249,11 @@ export class Snake {
       const at = Math.max(0, head - this.s[i]); while (c > 0 && cum[c] > at) c--;
       F[i].p.lerpVectors(path[c], path[c + 1], clamp((at - cum[c]) / Math.max(1e-6, cum[c + 1] - cum[c])));
     }
+    if (S.skull) { // a rigid skull: straight from the snout to the jaw corner, easing into the neck behind it
+      let j = 0; while (this.s[j] < S.headLength * 0.80) j++;
+      const a = F[0].p.clone(), d = F[j].p.clone().sub(a).normalize();
+      for (let i = 0; i < R && this.s[i] < S.headLength * 1.05; i++) { const w = smooth(1.05, 0.70, this.s[i] / S.headLength); F[i].p.lerp(d.clone().multiplyScalar(this.s[i]).add(a), w); }
+    }
     for (let i = 0; i <= R; i++) F[i].t.subVectors(F[Math.max(0, i - 2)].p, F[Math.min(R, i + 2)].p).normalize(); // points to the snout
     const up = new THREE.Vector3(), prev = new THREE.Vector3(0, 1, 0);
     for (let i = R; i >= 0; i--) {   // tail to head: keep the back upward, but let it roll through steep lifts
@@ -301,7 +307,7 @@ export class Snake {
     const e = this.spec.eye, [t, a] = this.spec.head.eye, f = this.ringAt(t), hl = this.spec.headLength, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4();
     for (const m of this.eyes) {
       const sd = m.userData.side, [x, y] = this.headPoint(t, a * sd);
-      Z.copy(f.b).multiplyScalar(sd * 0.94).addScaledVector(f.n, 0.22).addScaledVector(f.t, 0.26).normalize();
+      Z.copy(f.b).multiplyScalar(sd * 0.94).addScaledVector(f.n, 0.22).addScaledVector(f.t, e.fwd ?? 0.26).normalize();
       Y.copy(f.n).addScaledVector(Z, -f.n.dot(Z)).normalize(); X.crossVectors(Y, Z);
       M.makeBasis(X, Y, Z); m.quaternion.setFromRotationMatrix(M);
       m.position.copy(f.p).addScaledVector(f.b, x).addScaledVector(f.n, y).addScaledVector(Z, -e.sink * e.r * hl);

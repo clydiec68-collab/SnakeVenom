@@ -80,6 +80,7 @@ if (cfg.shots.some(s => s.pose === 'branch')) {
 
 const near = (list, x, z, r) => { for (const path of list) for (let i = 0; i < path.length; i += 5) { const dx = path[i].x - x, dz = path[i].z - z; if (dx * dx + dz * dz < r * r) return true; } return false; };
 const shotNo = +(Q.get('shot') || 0), shot = cfg.shots[shotNo], pose = t => { const pts = POSE[shot.pose](t, shot); return pts; };
+if (Q.get('view')) { const [a, b, c, f] = Q.get('view').split(',').map(Number); shot.cam = { head: true, p0: [a, b, c], t0: [0, 0, 0], fov: f || 24, ap: 0.2 }; } // look at the head from anywhere
 const hab = HABITAT[shot.hab || cfg.hab], lines = shot.pose === 'swim' || shot.pose === 'branch' ? [] : [pose(0), pose(4)]; if (POSE.track) lines.push(POSE.track.filter((_, i) => i * POSE.step < L + 9));
 const clear = (x, z, s) => { if (near(lines, x, z, s * 0.9 + rm * 1.15 + 0.05)) return true; if (s > 0.1 && shot.cam) { const a = shot.cam; return Math.hypot(x - a.p0[0], z - a.p0[2]) < 1.6 + s || (Math.abs(x - a.p0[0] * 0.55) < 0.9 && Math.abs(z - a.p0[2] * 0.55) < 1.0); } return false; };
 // while it travels, keep the line between camera and head free of tall grass

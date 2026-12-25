@@ -116,17 +116,44 @@ S.eastdb = rattler({ sci: 'Crotalus adamanteus', length: 15, headLength: 1.12, r
 S.westdb = rattler({ sci: 'Crotalus atrox', length: 13, headLength: 1.02, r: 0.45, neck: 0.225, rows: 54, relief: 0.72, wide: 1.04 },
   { back: '#b39470', side: '#a88a68', low: '#c4aa88', belly: '#e6d6ba', rim: '#efe0c2', dark: '#6e4a2c', mid: '#8a6240', core: '#a27a54', spot: 'rgba(92,62,38,.65)', head: '#9b7a58', mask: '#5e402a', step: 1.2, reach: 1.05, tail: ['#e8e2d4', '#16120f'], specks: ['rgba(58,34,18,.38)', 'rgba(244,226,196,.24)'] });
 
-S.gaboon = viper({ sci: 'Bitis gabonica', length: 14, headLength: 1.45, r: 0.64, neck: 0.32, rows: 56, flat: 1.26, relief: 0.6, wide: 1.32, snoutW: 1.05, hs: 0.86, roughness: 0.72, specular: 0.25, eyeAt: [0.26, 0.98], scaleSize: 0.026, headMore: { brow: 0.022 },
-  paint(x, w, h) { const b = brush(x, w, h, this), L = this.length; b.base([[0, '#7b6350'], [0.8, '#8d7460'], [1.5, '#a98d72'], [2.4, '#c8b08c'], [3.14, '#d8c49e']]); let u = 0.13, i = 0; const st = 0.92 / L;
-    while (u < 0.99) { const k = clamp(b.r(u) / 0.64, 0.25, 1), s0 = st * (0.45 + 0.55 * k), hu = s0 / 2;
-      b.poly([[u - hu, 0.42], [u - hu * 0.2, 0.30], [u + hu, 0.42], [u + hu * 0.75, 0.05], [u + hu, -0.42], [u - hu * 0.2, -0.30], [u - hu, -0.42], [u - hu * 0.75, 0]], '#3d2c22');
-      b.poly([[u - hu * 0.62, 0.19], [u + hu * 0.62, 0.19], [u + hu * 0.70, 0], [u + hu * 0.62, -0.19], [u - hu * 0.62, -0.19], [u - hu * 0.70, 0]], '#eadcba');
-      for (const s of [-1, 1]) { const A = a => s * a; // flank: hourglasses and dark, pale-edged triangles
-        b.poly([[u - hu * 0.55, A(0.50)], [u + hu * 0.55, A(0.50)], [u + hu * 0.18, A(0.92)], [u + hu * 0.5, A(1.35)], [u - hu * 0.5, A(1.35)], [u - hu * 0.18, A(0.92)]], '#d3b88d'); b.poly([[u - hu * 0.30, A(0.56)], [u + hu * 0.30, A(0.56)], [u + hu * 0.06, A(0.92)], [u + hu * 0.26, A(1.28)], [u - hu * 0.26, A(1.28)], [u - hu * 0.06, A(0.92)]], '#8b6a4a');
-        b.poly([[u + hu * 0.35, A(1.95)], [u + hu, A(0.98)], [u + hu * 1.65, A(1.95)]], '#efe2c4'); b.poly([[u + hu * 0.45, A(1.97)], [u + hu, A(1.10)], [u + hu * 1.55, A(1.97)]], '#231712'); b.poly([[u + hu * 0.72, A(1.92)], [u + hu, A(1.45)], [u + hu * 1.28, A(1.92)]], '#5f4a40'); b.blob(u, A(1.72), 0.10 * k, 0.12 * k, '#6e5542', 0.1, i); }
-      u += s0; i++; } speckle(x, w, h, 7000, 5, ['rgba(40,26,18,.18)', 'rgba(244,226,190,.14)'], 2, 6); },
-  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#d9c7a2'; x.fillRect(0, 0, w, h); b.poly([[0, 0], [0, 0.10], [0.4, 0.05], [1, 0.05], [1, 0]], '#5b4331', 3); b.poly([[0.24, 1.0], [0.30, 1.0], [0.80, 1.35], [0.92, 1.9], [0.5, 2.05], [0.32, 1.95]], '#eee0c0', 3); b.poly([[0.25, 1.05], [0.29, 1.03], [0.74, 1.45], [0.80, 1.92], [0.44, 1.98]], '#4a3324', 3); b.poly([[0.20, 1.2], [0.25, 1.2], [0.22, 1.95], [0.13, 1.95]], '#5a402e', 3); b.dot(0.90, 0.62, 0.05, 0.12, '#4a3324', 4); speckle(x, w, h, 2200, 4, ['rgba(120,90,60,.22)', 'rgba(255,244,220,.2)'], 2, 5); },
-  eye: { r: 0.040, slit: 20, iris: ['#8d8478', '#c9c0b0', '#a89c8a', '#6e6254', '#2a221a'] } });
+S.gaboon = viper({ sci: 'Bitis gabonica', skull: true, cell: 0.5, length: 14, headLength: 1.5, r: 0.66, neck: 0.27, rows: 58, flat: 1.30, relief: 0.72, roughness: 0.80, specular: 0.22, eyeAt: [0.25, 1.00], scaleSize: 0.024,
+  // a broad, flat, leaf-shaped head on a thin neck, with two small horns on the snout
+  headMore: { brow: 0.020, lip: 0.010, horn: 0.062,
+    width: curve([[0, 0.110], [0.08, 0.142], [0.2, 0.190], [0.32, 0.252], [0.5, 0.362], [0.66, 0.440], [0.76, 0.444], [0.86, 0.372], [0.94, 0.262], [1, 0.18]]),
+    top: curve([[0, 0.080], [0.08, 0.112], [0.2, 0.142], [0.32, 0.150], [0.5, 0.146], [0.7, 0.150], [0.86, 0.160], [1, 0.18]]),
+    bottom: curve([[0, 0.085], [0.08, 0.100], [0.25, 0.115], [0.5, 0.135], [0.7, 0.150], [0.86, 0.165], [1, 0.18]]) },
+  paint(x, w, h) { const b = brush(x, w, h, this), L = this.length, DARK = '#2b1c15', K = '#17100d';
+    b.base([[0, '#4a3428'], [0.6, '#7d5d48'], [1.4, '#a07a5f'], [2.2, '#b89a78'], [2.5, '#cdb48c'], [3.14, '#d6c096']]);
+    const steps = []; for (let u = 0.112; u < 0.99;) { const k = clamp(b.r(u) / 0.66, 0.2, 1), st = (0.16 + 0.92 * k) / L; steps.push([u, st, k]); u += st; }
+    const both = (u, st, pts, c) => { for (const s of [-1, 1]) { const q = u * 97 + s * 5, wide = 1 + 0.07 * Math.sin(q * 1.7); b.poly(pts.map(([d, a], i) => [u + st * (d * wide + 0.018 * Math.sin(q + i * 2.3)), s * (a + 0.035 * Math.sin(q * 1.3 + i * 1.9))]), c); } };
+    for (const [u, st] of steps) { const g = u + st / 2; // brown shapes with a cream bar, between the triangles
+      both(g, st, [[-0.20, 0.40], [0.20, 0.40], [0.37, 0.95], [0.40, 1.45], [0.24, 2.36], [-0.24, 2.36], [-0.40, 1.45], [-0.37, 0.95]], '#59402f');
+      both(g, st, [[-0.17, 0.46], [0.17, 0.46], [0.335, 0.97], [0.36, 1.43], [0.21, 2.34], [-0.21, 2.34], [-0.36, 1.43], [-0.335, 0.97]], '#94705a');
+      both(g, st, [[-0.10, 0.52], [0.10, 0.52], [0.125, 1.0], [0.20, 1.6], [0.19, 2.40], [-0.19, 2.40], [-0.20, 1.6], [-0.125, 1.0]], 'rgba(190,158,116,.75)');
+      both(g, st, [[-0.055, 0.60], [0.055, 0.60], [0.085, 1.0], [0.145, 1.6], [0.14, 2.40], [-0.14, 2.40], [-0.145, 1.6], [-0.085, 1.0]], '#cdb287'); }
+    for (const [u, st, k] of steps) {
+      both(u, st, [[-0.40, 0.36], [0.40, 0.36], [0.25, 0.80], [0.10, 0.98], [-0.10, 0.98], [-0.25, 0.80]], DARK);
+      both(u, st, [[-0.27, 0.46], [0.27, 0.46], [0.17, 0.74], [-0.17, 0.74]], '#5c4b42');
+      both(u, st, [[-0.09, 0.86], [0.09, 0.86], [0.30, 1.40], [0.20, 1.50], [0, 1.16], [-0.20, 1.50], [-0.30, 1.40]], '#c4bcae');
+      both(u, st, [[-0.05, 1.06], [0.05, 1.06], [0.30, 1.50], [0.45, 2.30], [-0.45, 2.30], [-0.30, 1.50]], K);
+      both(u, st, [[-0.03, 1.40], [0.03, 1.40], [0.19, 1.66], [0.31, 2.34], [-0.31, 2.34], [-0.19, 1.66]], '#75656a'); }
+    // the back: one dark band that swells and narrows, carrying long cream blocks
+    for (const [u, st] of steps) {
+      b.poly([[u - st * 0.52, 0.22], [u - st * 0.38, 0.40], [u + st * 0.38, 0.40], [u + st * 0.52, 0.22], [u + st * 0.52, -0.22], [u + st * 0.38, -0.40], [u - st * 0.38, -0.40], [u - st * 0.52, -0.22]], DARK);
+      b.poly([[u - st * 0.60, 0.13], [u - st * 0.42, 0.05], [u - st * 0.42, -0.05], [u - st * 0.60, -0.13]], '#74543f');
+      b.poly([[u - st * 0.37, 0.215], [u, 0.185], [u + st * 0.37, 0.215], [u + st * 0.33, 0], [u + st * 0.37, -0.215], [u, -0.185], [u - st * 0.37, -0.215], [u - st * 0.33, 0]], '#d9c9a4'); }
+    const R = rng(6); // single darker and paler scales, thickest on the flanks
+    for (let i = 0; i < 9000; i++) { const a = (R() * 2 - 1) * 2.5; if (Math.abs(a) < 0.24 && R() < 0.8) continue; b.blob(R(), a, 0.030 + R() * 0.02, 0.024 + R() * 0.012, R() < 0.62 ? `rgba(34,22,16,${0.12 + R() * 0.26})` : `rgba(226,208,178,${0.08 + R() * 0.16})`, 0, i); } for (let i = 0; i < 260; i++) b.blob(R(), (R() < 0.5 ? -1 : 1) * (2.45 + R() * 0.6), 0.05, 0.05, 'rgba(70,52,44,.45)', 0.1, i); },
+  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#b09873'; x.fillRect(0, 0, w, h);
+    b.poly([[0.0, 0.3], [0.0, 2.0], [0.22, 2.0], [0.24, 0.8], [0.12, 0.3]], 'rgba(186,152,92,.45)', 22); b.below(t => 2.12, '#cdbb98', 12);
+    b.poly([[0.12, 0], [0.12, 0.018], [0.5, 0.020], [0.86, 0.040], [1.01, 0.10], [1.01, 0]], '#4d3526', 2);           // midrib of the leaf
+    b.poly([[0.86, 0.34], [0.93, 0.26], [1.01, 0.36], [1.01, 0.95], [0.92, 0.85]], '#4a3425', 3);                     // corners of the crown
+    b.poly([[0.23, 0.94], [0.45, 1.00], [0.70, 1.17], [0.90, 1.38], [0.93, 1.75], [0.90, 2.12], [0.55, 2.16], [0.30, 1.98], [0.21, 1.98]], '#dccca8', 3);
+    b.poly([[0.255, 1.02], [0.46, 1.10], [0.70, 1.27], [0.885, 1.46], [0.90, 1.80], [0.87, 2.05], [0.60, 2.08]], '#35221a', 2);
+    b.poly([[0.225, 1.15], [0.262, 1.15], [0.36, 2.02], [0.20, 2.02]], '#4a3122', 2);
+    for (const s of [-1, 1]) { x.filter = 'blur(5px)'; x.strokeStyle = 'rgba(36,22,14,.75)'; x.lineWidth = 12; x.beginPath(); x.ellipse(b.X(0.25), b.Y(s * 1.0), 46, 40, 0, 0, 7); x.stroke(); x.filter = 'none'; }
+    speckle(x, w, h, 5200, 4, ['rgba(96,68,44,.26)', 'rgba(255,244,220,.14)', 'rgba(128,94,62,.22)'], 1.5, 5); },
+  eye: { r: 0.047, sink: 0.50, slit: 22, fwd: 0.55, iris: ['#8f7a6c', '#cdbcab', '#b7a08e', '#6d574a', '#1e1510'] } });
 
 S.mulga = elapid({ sci: 'Pseudechis australis', length: 17, headLength: 0.86, r: 0.38, neck: 0.22, rows: 24, roughness: 0.30, relief: 0.50, headShape: { wide: 1.12, eye: [0.31, 1.06] },
   paint(x, w, h) { const b = brush(x, w, h, this), R = rng(4); b.base([[0, '#7a5230'], [1.0, '#94663c'], [1.6, '#bd9260'], [2.2, '#e2c594'], [3.14, '#eedab0']]); for (let i = 0; i < 2600; i++) b.blob(R(), (R() * 2 - 1) * 2.0, 0.035, 0.04, R() < 0.55 ? 'rgba(62,36,18,.38)' : 'rgba(228,186,124,.36)', 0, i); },
