@@ -167,14 +167,14 @@ export class Snake {
     const hc = document.createElement('canvas'); hc.width = hc.height = 1024; sp.paintHead(hc.getContext('2d'), 1024, 1024, this);
     const hpat = new THREE.CanvasTexture(hc); hpat.colorSpace = THREE.SRGBColorSpace; hpat.wrapT = THREE.RepeatWrapping; hpat.anisotropy = 4; hpat.flipY = false;
     const m = new THREE.MeshPhysicalMaterial({ roughness: sp.roughness ?? 0.5, metalness: 0, envMapIntensity: 1, specularIntensity: sp.specular ?? 0.7 });
-    const U = { uPat: { value: pat }, uHead: { value: hpat }, uHRel: { value: headRelief(sp, this.headPoint) }, uTile: { value: tile.nrm }, uInfo: { value: tile.info }, uRows: { value: sp.rows }, uRelief: { value: sp.relief ?? 0.55 }, uHeadRelief: { value: sp.headRelief ?? 1 }, uCell: { value: sp.cell ?? 0.86 }, uLen: { value: sp.length }, uHL: { value: sp.headLength } };
+    const U = { uPat: { value: pat }, uHead: { value: hpat }, uHRel: { value: headRelief(sp, this.headPoint) }, uTile: { value: tile.nrm }, uInfo: { value: tile.info }, uRows: { value: sp.rows }, uRelief: { value: sp.relief ?? 0.55 }, uHeadRelief: { value: sp.headRelief ?? 1 }, uCell: { value: sp.cell ?? 0.86 }, uTip: { value: sp.tip ?? 0 }, uLen: { value: sp.length }, uHL: { value: sp.headLength } };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aTan, aData; attribute vec2 aMet; varying vec4 vD; varying vec3 vT, vB; varying vec2 vM; varying float vW;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aData; vM = aMet; vW = aTan.w; vT = normalize(normalMatrix * aTan.xyz); vB = normalize(cross(normalize(normalMatrix * normal), vT));');
       s.fragmentShader = s.fragmentShader.replace('void main() {', `
         varying vec4 vD; varying vec3 vT, vB; varying vec2 vM; varying float vW;
-        uniform sampler2D uPat, uHead, uHRel, uTile, uInfo; uniform float uRows, uRelief, uHeadRelief, uLen, uHL, uCell;
+        uniform sampler2D uPat, uHead, uHRel, uTile, uInfo; uniform float uRows, uRelief, uHeadRelief, uLen, uHL, uCell, uTip;
         vec3 gN; float gAO, gRough;
         float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         void skin(out vec3 col){
@@ -194,6 +194,7 @@ export class Snake {
             c *= mix(1.0, 0.86 + 0.26 * r, lod);
             c *= mix(1.0, 0.80 + 0.45 * inf.z, lod);
             float belly = smoothstep(2.28, 2.42, abs(th));
+            c *= 1.0 + uTip * lod * (1.0 - belly) * (smoothstep(0.25, 1.0, -off.x) - 0.35);
             g = (tl.xy - 0.5) * 6.4 * uRelief; ao = tl.z;
             float sc = fract(q.x * 0.5); g = mix(g, vec2(-0.5 * smoothstep(0.86, 1.0, sc) + 0.08, 0.0), belly); ao = mix(ao, 1.0 - 0.45 * smoothstep(0.9, 1.0, sc), belly);
             gRough = (r - 0.5) * 0.12;
