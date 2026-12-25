@@ -182,10 +182,12 @@ S.monocled = elapid({ sci: 'Naja kaouthia', cell: 0.35, length: 14, headLength: 
   paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#6d5a35'; x.fillRect(0, 0, w, h); b.below(t => 1.42, '#c3b079', 18); b.below(t => 2.05, '#e6daa9', 14); speckle(x, w, h, 500, 4, ['rgba(50,38,18,.16)', 'rgba(236,220,160,.16)'], 2, 7); },
   eye: { r: 0.060, iris: ['#0d0a06', '#33260f', '#4a3718', '#1d1408', '#080502'] } });
 
-S.coastal = elapid({ sci: 'Oxyuranus scutellatus', length: 19, headLength: 0.94, r: 0.29, neck: 0.175, rows: 28, roughness: 0.38, relief: 0.50, headShape: { snoutW: 0.94, wide: 0.92, tall: 1.10, brow: 0.018, eye: [0.35, 1.06] },
-  paint(x, w, h) { const b = brush(x, w, h, this), R = rng(9); b.base([[0, '#75482c'], [1.0, '#875a3a'], [1.6, '#a88560'], [2.2, '#e0cda0'], [3.14, '#eedfb6']]); b.along(0.03, 0.16, 'rgba(168,140,108,.7)', 'rgba(168,140,108,0)'); for (let i = 0; i < 1200; i++) b.blob(R(), (R() * 2 - 1) * 1.8, 0.045, 0.035, R() < 0.5 ? 'rgba(56,30,16,.32)' : 'rgba(190,140,96,.28)', 0, i); },
-  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#9b8264'; x.fillRect(0, 0, w, h); b.poly([[-0.01, 0], [-0.01, 3.2], [0.10, 3.2], [0.14, 1.4], [0.18, 0]], '#d8bf9c', 26); b.below(t => 1.50, '#cbb391', 20); b.below(t => 2.0, '#ecdcb8', 14); speckle(x, w, h, 700, 4, ['rgba(70,46,28,.14)', 'rgba(244,226,190,.16)'], 2, 7); },
-  eye: { r: 0.066, pupil: 116, iris: ['#1c0e07', '#5a321a', '#7d4a28', '#331a0c', '#0e0704'] } });
+S.coastal = elapid({ sci: 'Oxyuranus scutellatus', skull: true, cell: 0.9, tip: 0.45, length: 19, headLength: 0.94, r: 0.29, neck: 0.175, rows: 28, roughness: 0.34, relief: 0.60, headShape: { snoutW: 0.94, wide: 0.92, tall: 1.10, brow: 0.022, eye: [0.35, 1.06] },
+  // plain rich brown, greyer along the lower side, with a pale tan-grey head
+  paint(x, w, h) { const b = brush(x, w, h, this), R = rng(9); b.base([[0, '#523c28'], [0.9, '#5e4731'], [1.5, '#7a6349'], [2.0, '#a39074'], [2.4, '#d0c09a'], [3.14, '#ddcfa9']]);
+    for (let i = 0; i < 3600; i++) b.blob(R(), (R() * 2 - 1) * 2.1, 0.036, 0.028, R() < 0.5 ? `rgba(34,22,13,${0.10 + R() * 0.18})` : `rgba(158,124,88,${0.08 + R() * 0.16})`, 0, i); b.along(0.035, 0.12, 'rgba(118,102,80,.85)', 'rgba(118,102,80,0)'); },
+  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#83725a'; x.fillRect(0, 0, w, h); b.poly([[-0.01, 0], [-0.01, 3.2], [0.08, 3.2], [0.12, 1.4], [0.15, 0]], '#bda384', 28); b.below(t => 1.45, '#a39479', 22); b.below(t => 1.95, '#cfc1a0', 14); speckle(x, w, h, 900, 4, ['rgba(52,40,28,.16)', 'rgba(214,200,170,.14)'], 2, 7); },
+  eye: { r: 0.066, pupil: 124, iris: ['#1a0f08', '#4a3019', '#664424', '#2a180c', '#0c0704'] } });
 
 S.indian = elapid({ sci: 'Naja naja', cell: 0.3, length: 14, headLength: 0.84, r: 0.29, neck: 0.205, rows: 25, roughness: 0.32, relief: 0.50, hood: { ...cobraHood, width: 2.7 }, headShape: { wide: 1.06, eye: [0.32, 1.02] },
   paint(x, w, h) { const b = brush(x, w, h, this), R = rng(7); b.base([[0, '#735430'], [1.0, '#815f37'], [1.7, '#aa8852'], [2.2, '#dcbf84'], [3.14, '#e6cfa0']]); for (let i = 0; i < 1500; i++) b.blob(R(), (R() * 2 - 1) * 1.9, 0.045, 0.03, R() < 0.55 ? 'rgba(48,28,10,.42)' : 'rgba(226,176,92,.34)', 0, i); for (let i = 0, u = 0.26; u < 0.96; u += 0.045, i++) b.band(u, 0.005, -1.8, 1.8, 'rgba(222,190,126,.30)', i, 0.35);
@@ -210,15 +212,27 @@ S.sawscaled = viper({ sci: 'Echis carinatus', skull: true, tip: 0.5, length: 5.2
     b.poly([[0.34, 1.02], [0.80, 1.36], [0.80, 1.62], [0.36, 1.26]], '#38241a', 4); b.poly([[0.36, 0.90], [0.82, 1.22], [0.82, 1.32], [0.36, 1.00]], '#d2b080', 3); for (const [t, a] of [[0.12, 1.62], [0.22, 1.66], [0.34, 1.70], [0.46, 1.72]]) b.dot(t, a, 0.016, 0.10, '#432c1e', 3); },
   eye: { r: 0.074, sink: 0.52, slit: 30, fwd: 0.50, iris: ['#5e3a16', '#94652c', '#9c6e34', '#5f3b18', '#1f1106'] } });
 
-S.krait = elapid({ sci: 'Bungarus caeruleus', cell: 0.2, length: 12, headLength: 0.62, r: 0.22, neck: 0.155, rows: 17, roughness: 0.16, specular: 1, relief: 0.34, ridge: 0.10, headShape: { wide: 0.90, snoutW: 1.05, eye: [0.27, 0.98] },
-  paint(x, w, h) { const b = brush(x, w, h, this); b.base([[0, '#15171d'], [1.6, '#191b22'], [2.0, '#3a3a3c'], [2.25, '#eeeadd'], [3.14, '#f4f1e6']]); for (let i = 0, u = 0.16; u < 0.985; u += (i & 1) ? 0.0215 : 0.0125, i++) { b.band(u, 0.0017 + 0.0006 * smooth(0.1, 0.5, u), -2.0, 2.0, 'rgba(236,234,226,.94)', 0, 0.12); for (const s of [-1, 1]) b.blob(u, s * 1.9, 0.055, 0.07, 'rgba(238,236,228,.9)'); } },
-  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#1c1c21'; x.fillRect(0, 0, w, h); b.below(t => 1.62, '#cfc9b6', 9); b.below(t => 2.0, '#f0ecdc', 10); b.dot(0.02, 0, 0.05, 1.2, 'rgba(150,120,104,.35)', 16); },
+S.krait = elapid({ sci: 'Bungarus caeruleus', skull: true, cell: 0.12, length: 12, headLength: 0.62, r: 0.22, neck: 0.155, rows: 17, roughness: 0.18, specular: 1, relief: 0.38, ridge: 0.10, headShape: { wide: 0.90, snoutW: 1.05, eye: [0.27, 0.98] },
+  // glossy blue-black; thin white bands in pairs, only dots near the neck, clearer toward the tail
+  paint(x, w, h) { const b = brush(x, w, h, this), R = rng(5); b.base([[0, '#17181d'], [1.5, '#1c1c21'], [1.95, '#2f2c2c'], [2.2, '#d9d2b8'], [3.14, '#efead8']]);
+    for (let i = 0, u = 0.17; u < 0.985; u += (i & 1) ? 0.0275 : 0.0098, i++) { const f = smooth(0.17, 0.36, u), c = `rgba(226,224,216,${0.55 + 0.35 * f})`;
+      if (u < 0.29) { for (let a = -1.7; a <= 1.7; a += 0.34) if (R() < 0.35 + 0.5 * f) b.blob(u, a + (R() - 0.5) * 0.1, 0.012, 0.018, c, 0.1, i); } else b.band(u, 0.00055 + 0.00045 * f, -1.95, 1.95, c, i, 0.10);
+      for (const s of [-1, 1]) b.poly([[u - 0.0011, s * 1.5], [u + 0.0011, s * 1.5], [u + 0.0030, s * 2.12], [u - 0.0030, s * 2.12]], `rgba(228,224,210,${0.35 + 0.45 * f})`); } },
+  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#1e1c20'; x.fillRect(0, 0, w, h); b.below(t => 1.66, '#a2957c', 10); b.below(t => 2.0, '#e6dfc6', 10); b.dot(0.02, 0, 0.05, 1.2, 'rgba(150,116,108,.45)', 16); },
   eye: { r: 0.046, pupil: 160, iris: ['#08080a', '#121216', '#1a1a20', '#0c0c10', '#050506'] } });
 
-S.terciopelo = viper({ sci: 'Bothrops asper', length: 14, headLength: 1.12, r: 0.40, neck: 0.20, rows: 42, relief: 0.62, wide: 0.98, snoutW: 0.86, headMore: { pit: [0.20, 1.22, 0.036] },
-  paint(x, w, h) { const b = brush(x, w, h, this), L = this.length; b.base([[0, '#5f5148'], [1.0, '#6d5d51'], [1.9, '#8a7867'], [2.4, '#d8cbaa'], [3.14, '#e2d8ba']]); speckle(x, w, h, 9000, 5, ['rgba(28,20,16,.24)', 'rgba(206,186,160,.18)'], 2, 6); let u = 0.10, i = 0; while (u < 0.985) { const k = clamp(b.r(u) / 0.4, 0.2, 1), st = (0.60 * k + 0.10) / L, hu = st / 2; for (const s of [-1, 1]) { const o = s > 0 ? 0 : hu * 0.18; b.poly([[u + o - hu * 0.95, s * 1.95], [u + o - hu * 0.12, s * 0.02], [u + o + hu * 0.12, s * 0.02], [u + o + hu * 0.95, s * 1.95]], '#d9c6a6'); b.poly([[u + o - hu * 0.78, s * 1.95], [u + o, s * 0.10], [u + o + hu * 0.78, s * 1.95]], '#2a201b'); b.poly([[u + o - hu * 0.40, s * 1.80], [u + o, s * 0.72], [u + o + hu * 0.40, s * 1.80]], '#66574c'); b.blob(u + o - hu * 0.6, s * 1.92, 0.055 * k, 0.06 * k, '#15100d'); b.blob(u + o + hu * 0.6, s * 1.92, 0.055 * k, 0.06 * k, '#15100d'); } u += st; i++; } },
-  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#54463c'; x.fillRect(0, 0, w, h); b.below(t => 1.72, '#cbb98f', 8); b.poly([[0.34, 0.98], [0.9, 1.50], [0.92, 1.80], [0.70, 1.72], [0.36, 1.22]], '#1d1613', 4); b.poly([[0.34, 0.86], [0.9, 1.38], [0.9, 1.46], [0.34, 0.94]], '#a89472', 3); speckle(x, w, h, 2400, 4, ['rgba(20,14,12,.24)', 'rgba(196,176,146,.16)'], 2, 5); },
-  eye: { r: 0.054, iris: ['#8a7a4a', '#c4b274', '#b8a566', '#7c6a3a', '#2c2410'] } });
+S.terciopelo = viper({ sci: 'Bothrops asper', skull: true, cell: 0.5, tip: 0.30, length: 14, headLength: 1.12, r: 0.40, neck: 0.20, rows: 56, relief: 0.80, roughness: 0.70, wide: 1.04, snoutW: 0.80, headMore: { pit: [0.20, 1.22, 0.036] },
+  // muted pinkish grey-brown; soft dark triangles with a one-scale pale edge and black smudges
+  paint(x, w, h) { const b = brush(x, w, h, this), L = this.length, R = rng(3), wob = (u, a) => a + 0.05 * Math.sin(u * 900 + a * 7); b.base([[0, '#5e4d47'], [1.0, '#68554f'], [1.9, '#7a665e'], [2.4, '#b3a592'], [3.14, '#c6baa6']]);
+    for (let i = 0; i < 6000; i++) b.blob(R(), (R() * 2 - 1) * 2.3, 0.030, 0.022, R() < 0.55 ? `rgba(36,27,24,${0.12 + R() * 0.24})` : `rgba(186,152,136,${0.10 + R() * 0.20})`, 0.1, i);
+    let u = 0.10, i = 0; while (u < 0.985) { const k = clamp(b.r(u) / 0.4, 0.2, 1), st = (0.56 * k + 0.10) / L, hu = st / 2, e = 0.021 / L;
+      for (const s of [-1, 1]) { const o = u + (s > 0 ? 0 : hu * 0.30), tri = (g, top, low, c) => { const p = [], n = 8; for (let q = 0; q <= n; q++) { const v = q / n; p.push([o - (hu * (0.10 + 0.66 * v) + g) , s * wob(o + v, low + (top - low) * (1 - v))]); } for (let q = n; q >= 0; q--) { const v = q / n; p.push([o + (hu * (0.10 + 0.66 * v) + g), s * wob(o - v, low + (top - low) * (1 - v))]); } b.poly(p, c); };
+        tri(e, 0.04, 2.02, 'rgba(188,164,152,.80)'); tri(0, 0.08, 2.02, '#2f2624'); tri(-hu * 0.25, 0.80, 2.02, '#5b4c47');
+        b.blob(o - hu * 0.40, s * 1.30, 0.050 * k, 0.060 * k, 'rgba(15,11,10,.9)', 0.3, i); b.blob(o + hu * 0.40, s * 1.30, 0.050 * k, 0.060 * k, 'rgba(15,11,10,.9)', 0.3, i + 2); b.blob(o, s * 0.34, 0.055 * k, 0.050 * k, 'rgba(24,17,15,.75)', 0.3, i + 5); b.blob(o + hu, s * 2.0, 0.050 * k, 0.045 * k, 'rgba(24,17,15,.7)', 0.3, i + 7); b.blob(o + hu, s * 0.95, 0.040 * k, 0.034 * k, 'rgba(40,29,25,.45)', 0.3, i + 9); }
+      u += st; i++; }
+    for (let q = 0; q < 2600; q++) b.blob(R(), (R() * 2 - 1) * 2.2, 0.028, 0.020, R() < 0.5 ? 'rgba(26,19,17,.24)' : 'rgba(196,172,156,.18)', 0.1, q); },
+  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#594841'; x.fillRect(0, 0, w, h); b.below(t => 1.50, '#75635b', 14); b.below(t => 1.95, '#b8a994', 12); speckle(x, w, h, 5200, 4, ['rgba(28,20,18,.28)', 'rgba(196,166,150,.20)', 'rgba(104,78,68,.25)'], 1.5, 5); b.poly([[0.34, 1.02], [0.62, 1.16], [0.92, 1.44], [0.92, 1.72], [0.70, 1.58], [0.36, 1.24]], '#2a1f1c', 5); b.poly([[0.34, 0.92], [0.62, 1.06], [0.92, 1.34], [0.92, 1.42], [0.62, 1.14], [0.34, 1.00]], 'rgba(176,152,136,.8)', 4); },
+  eye: { r: 0.056, sink: 0.48, slit: 18, fwd: 0.40, iris: ['#7d776c', '#a8a294', '#9a9385', '#645d52', '#211c18'] } });
 
 S.rough = elapid({ sci: 'Tropidechis carinatus', skull: true, cell: 0.85, tip: 0.35, length: 8.5, headLength: 0.60, r: 0.20, neck: 0.125, rows: 25, roughness: 0.40, relief: 0.75, headShape: { wide: 1.14, eye: [0.31, 1.04] },
   // brown above, cream along the lower side, with small broken black blotches in rows
@@ -255,9 +269,12 @@ S.birdsnake = elapid({ sci: 'Thelotornis capensis', skull: true, length: 12, hea
     for (let i = 0; i < 260; i++) b.dot(R(), 2.0 + R() * 1.1, 0.003 + R() * 0.005, 0.02 + R() * 0.03, 'rgba(40,30,28,.55)'); for (let i = 0; i < 26; i++) b.dot(R() * 0.6, 1.62 + R() * 0.3, 0.004, 0.025, 'rgba(24,17,16,.8)'); },
   eye: { r: 0.070, sink: 0.46, pupil: 0, key: true, iris: ['#8f8872', '#dcd6bf', '#efebda', '#b9b196', '#2a2418'] } });
 
-S.caspian = elapid({ sci: 'Naja oxiana', cell: 0.5, length: 14, headLength: 0.84, r: 0.30, neck: 0.205, rows: 22, roughness: 0.42, relief: 0.50, hood: { ...cobraHood, width: 2.35 }, headShape: { wide: 1.08, eye: [0.32, 1.02] },
-  paint(x, w, h) { const b = brush(x, w, h, this), R = rng(7); b.base([[0, '#6b5a42'], [1.1, '#78664c'], [1.7, '#a08d6c'], [2.2, '#d3c49c'], [3.14, '#e0d3b0']]); for (let i = 0; i < 1300; i++) b.blob(R(), (R() * 2 - 1) * 1.8, 0.05, 0.035, R() < 0.5 ? 'rgba(44,34,22,.34)' : 'rgba(208,186,146,.28)', 0, i); for (const [u, k] of [[0.125, 0.014], [0.185, 0.012], [0.235, 0.010]]) { b.band(u, k, 1.9, PI, '#4d3d2a', 2, 0.1); b.band(u, k, -PI, -1.9, '#4d3d2a', 2, 0.1); } },
-  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#6f5c42'; x.fillRect(0, 0, w, h); b.below(t => 1.45, '#b49e78', 18); b.below(t => 2.05, '#e0d2ac', 14); speckle(x, w, h, 500, 4, ['rgba(50,38,22,.16)', 'rgba(232,212,170,.16)'], 2, 7); },
+S.caspian = elapid({ sci: 'Naja oxiana', skull: true, cell: 0.35, tip: 0.30, length: 14, headLength: 0.84, r: 0.30, neck: 0.205, rows: 24, roughness: 0.42, relief: 0.60, hood: { ...cobraHood, width: 2.35 }, headShape: { wide: 1.08, eye: [0.32, 1.02] },
+  // plain olive-brown; cream throat with a few soft grey-tan bands
+  paint(x, w, h) { const b = brush(x, w, h, this), R = rng(7); b.base([[0, '#57493a'], [1.1, '#645443'], [1.7, '#8a775c'], [2.1, '#c9b78c'], [3.14, '#d9caa0']]); b.along(0.26, 0.6, 'rgba(188,180,166,0)', 'rgba(188,180,166,.12)');
+    for (let i = 0; i < 2600; i++) b.blob(R(), (R() * 2 - 1) * 1.8, 0.042, 0.030, R() < 0.5 ? 'rgba(36,28,20,.26)' : 'rgba(180,158,124,.20)', 0, i);
+    x.filter = 'blur(5px)'; for (const [u, k, c] of [[0.076, 0.010, 'rgba(112,82,54,.50)'], [0.132, 0.0085, 'rgba(98,84,68,.66)'], [0.166, 0.0045, 'rgba(112,98,80,.45)'], [0.205, 0.0060, 'rgba(112,98,80,.38)']]) { b.band(u, k, 1.85, 3.5, c, 2, 0.05); b.band(u, k, -1.85, -3.5, c, 2, 0.05); } x.filter = 'none'; },
+  paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#5d4d3b'; x.fillRect(0, 0, w, h); b.below(t => 1.45, '#9a8566', 18); b.below(t => 2.05, '#cdbb92', 14); speckle(x, w, h, 700, 4, ['rgba(42,32,22,.18)', 'rgba(214,196,158,.14)'], 2, 7); },
   eye: { r: 0.060, iris: ['#0d0906', '#33240f', '#4a3518', '#1d1308', '#080502'] } });
 
 export const SPEC = S;

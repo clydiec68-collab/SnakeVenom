@@ -28,7 +28,7 @@ const daboiaMouth = curve([[0, 1.72], [0.1, 1.86], [0.3, 1.98], [0.55, 1.94], [0
 const daboiaEye = [0.315, 1.02];
 
 export const daboia = {
-  sci: 'Daboia russelii', length: 11.6, headLength: 0.98, rows: 50, flat: 1.12, roughness: 0.56, specular: 0.55, relief: 0.5, headRelief: 0.62,
+  sci: 'Daboia russelii', skull: true, cell: 0.55, tip: 0.35, length: 11.6, headLength: 0.98, rows: 58, flat: 1.12, roughness: 0.56, specular: 0.55, relief: 0.5, headRelief: 0.62,
   radius: curve([[0, 0.17], [0.075, 0.185], [0.11, 0.20], [0.18, 0.30], [0.30, 0.40], [0.50, 0.43], [0.68, 0.38], [0.80, 0.27], [0.86, 0.165], [0.93, 0.095], [1, 0.012]]),
   head: {
     width: curve([[0, 0.135], [0.08, 0.165], [0.2, 0.205], [0.32, 0.235], [0.5, 0.30], [0.68, 0.345], [0.8, 0.325], [0.92, 0.235], [1, 0.19]]),
@@ -42,21 +42,21 @@ export const daboia = {
   paint(x, w, h, snake) {
     const L = this.length, r = u => Math.max(0.05, this.radius(u)), X = u => u * w, Y = a => (a / PI * 0.5 + 0.5) * h, R = rng(3);
     const g = x.createLinearGradient(0, 0, 0, h);
-    [[0, '#d9cdb0'], [0.12, '#d6c6a2'], [0.20, '#a98d68'], [0.34, '#94734d'], [0.5, '#836341'], [0.66, '#94734d'], [0.80, '#a98d68'], [0.88, '#d6c6a2'], [1, '#d9cdb0']].forEach(k => g.addColorStop(...k));
+    [[0, '#d6c8aa'], [0.12, '#cdb893'], [0.20, '#9b7d5c'], [0.34, '#856547'], [0.5, '#785b41'], [0.66, '#856547'], [0.80, '#9b7d5c'], [0.88, '#cdb893'], [1, '#d6c8aa']].forEach(k => g.addColorStop(...k));
     x.fillStyle = g; x.fillRect(0, 0, w, h);
     speckle(x, w, h, 9000, 5, ['rgba(70,42,20,.16)', 'rgba(225,190,130,.14)', 'rgba(120,80,44,.18)'], 2, 7);
-    // one oval: pale rim, black ring, brown centre. rx, ry are in body units
-    const oval = (u, a, rx, ry, dark) => {
-      const px = rx / L * w, py = ry / (2 * PI * r(u)) * h, blob = (k, c) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * 2 * PI, wob = 1 + 0.05 * Math.sin(3 * t + u * 90) + 0.03 * Math.sin(5 * t + a * 9 + u * 40), pt = 1 + 0.04 * Math.pow(Math.abs(Math.cos(t)), 6); x[i ? 'lineTo' : 'moveTo'](X(u) + Math.cos(t) * px * k * wob * pt, Y(a) + Math.sin(t) * py * k * wob); } x.fill(); };
-      blob(1.24, 'rgba(226,212,182,.88)'); blob(1.13, '#140c07'); blob(0.74, dark ? '#58452f' : '#644a31'); blob(0.45, dark ? '#665338' : '#735839');
+    // one oval: hair-thin white rim, narrow black ring, grey-brown centre. rx, ry are in body units
+    const oval = (u, a, rx, ry, o = {}) => {
+      const px = rx / L * w, py = ry / (2 * PI * r(u)) * h, qx = w / L, qy = h / (2 * PI * r(u)), blob = (g, c, m = 1) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i <= 48; i++) { const t = i / 48 * 2 * PI, wob = 1 + 0.025 * Math.sin(3 * t + u * 90) + 0.018 * Math.sin(5 * t + a * 9 + u * 40), cs = Math.cos(t), sn = Math.sin(t), pt = 1 + (o.point || 0) * Math.pow(Math.abs(cs), 6); x[i ? 'lineTo' : 'moveTo'](X(u) + cs * (px * m * pt * wob + g * qx), Y(a) + sn * (py * m * wob + g * qy)); } x.fill(); };
+      blob(0.019, 'rgba(222,210,186,.85)'); blob(0, '#120b07'); blob(-0.034, '#5b4a38'); blob(-0.034, '#6b5945', 0.72);
     };
     let u = 0.088, i = 0;
     while (u < 0.985) {
-      const k = Math.min(1, r(u) / 0.40), step = (0.57 * k + 0.10) / L;
-      oval(u, 0, 0.205 * k + 0.02, 0.150 * k + 0.012);
+      const k = Math.min(1, r(u) / 0.40), step = (0.42 * k + 0.09) / L;
+      oval(u, 0, 0.170 * k + 0.02, 0.105 * k + 0.012, { point: 0.18 });
       for (const s of [-1, 1]) {
-        oval(u + step * 0.5, s * 1.20, 0.165 * k + 0.02, 0.185 * k + 0.012, true);
-        if (r(u) > 0.2 && R() < 0.7) { x.fillStyle = 'rgba(30,17,9,.75)'; x.beginPath(); x.ellipse(X(u + step * R()), Y(s * (2.02 + R() * 0.16)), 7 + R() * 9, 12 + R() * 16, 0, 0, 7); x.fill(); }
+        oval(u + step * 0.5, s * 1.22, 0.118 * k + 0.018, 0.140 * k + 0.012);
+        if (r(u) > 0.2 && R() < 0.55) { x.fillStyle = 'rgba(30,17,9,.62)'; x.beginPath(); x.ellipse(X(u + step * R()), Y(s * (2.02 + R() * 0.16)), 6 + R() * 6, 9 + R() * 12, 0, 0, 7); x.fill(); }
       }
       u += step; i++;
     }
@@ -64,7 +64,7 @@ export const daboia = {
   },
   paintHead(x, w, h) {
     const X = t => t * w, Y = a => (a / PI * 0.5 + 0.5) * h, me = this.head.mouth;
-    x.fillStyle = '#866646'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#765a43'; x.fillRect(0, 0, w, h);
     for (const s of [-1, 1]) {
       const poly = (pts, c, blur = 0) => { x.filter = blur ? `blur(${blur}px)` : 'none'; x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(s * p[1]))); x.closePath(); x.fill(); x.filter = 'none'; };
       const lip = []; for (let t = 0; t <= 0.86; t += 0.03) lip.push([t, me(t) - 0.40 + 0.18 * t]); lip.push([0.92, 2.2], [1, 2.4], [1, 3.2], [0, 3.2]);
