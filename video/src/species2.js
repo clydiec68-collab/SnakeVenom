@@ -79,12 +79,12 @@ S.dubois = elapid({ sci: 'Aipysurus duboisii', length: 9, headLength: 0.70, r: 0
   paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#76604d'; x.fillRect(0, 0, w, h); b.below(t => 1.55, '#d9bf98', 18); speckle(x, w, h, 1500, 4, ['rgba(40,28,22,.35)', 'rgba(238,214,176,.3)'], 3, 9); },
   eye: { r: 0.050, iris: ['#6a4a2a', '#a37a42', '#8a6434', '#4a3018', '#160d07'], pupil: 105 } });
 
-S.mamba = elapid({ sci: 'Dendroaspis polylepis', skull: true, cell: 0.35, tip: 0.18, length: 24, headLength: 0.92, r: 0.26, neck: 0.155, rows: 28, roughness: 0.42, relief: 0.40,
+S.mamba = elapid({ sci: 'Dendroaspis polylepis', skull: true, gape: 1.0, hood: { from: 0.040, peak: 0.075, to: 0.15, width: 1.45, cup: 0.20 }, cell: 0.35, tip: 0.18, length: 24, headLength: 0.92, r: 0.26, neck: 0.155, rows: 28, roughness: 0.42, relief: 0.40,
   radius: slender(24, 0.92, 0.26, 0.155), headShape: { snoutW: 0.92, wide: 0.86, tall: 1.12, brow: 0.018, eye: [0.40, 1.06] },
   paint(x, w, h) { const b = brush(x, w, h, this), R = rng(5); b.base([[0, '#383734'], [1.0, '#41403d'], [1.6, '#585653'], [2.1, '#827f7c'], [2.5, '#a8a4a1'], [3.14, '#b9b4b0']]); b.along(0.030, 0.095, 'rgba(120,117,115,.42)', 'rgba(120,117,115,0)'); b.along(0.45, 1, 'rgba(34,33,34,0)', 'rgba(32,31,32,.50)');
     for (let i = 0; i < 1400; i++) b.blob(R(), (R() * 2 - 1) * 1.8, 0.035, 0.026, R() < 0.5 ? 'rgba(24,24,28,.22)' : 'rgba(132,132,142,.14)', 0, i); },
   paintHead(x, w, h) { const b = headBrush(x, w, h); x.fillStyle = '#454341'; x.fillRect(0, 0, w, h); b.poly([[0.80, 0], [1.02, 0], [1.02, 1.5], [0.80, 1.5]], '#55524f', 40); b.below(t => 1.30 + 0.42 * t, '#6e6b69', 38); b.below(t => 1.66 + 0.40 * t, '#969290', 28); b.below(t => 2.15 + 0.2 * t, '#b3aeab', 20); b.dot(0.40, 1.06, 0.08, 0.32, 'rgba(18,18,22,.55)', 12); b.dot(0.02, 0.9, 0.05, 0.9, 'rgba(176,174,182,.40)', 18); speckle(x, w, h, 500, 4, ['rgba(26,26,30,.14)', 'rgba(200,200,210,.10)'], 2, 7); },
-  eye: { r: 0.072, pupil: 136, iris: ['#08080a', '#1c1b1e', '#3a393e', '#151417', '#050506'] }, tongue: '#0a080b' });
+  eye: { r: 0.070, sink: 0.62, pupil: 136, iris: ['#08080a', '#1c1b1e', '#3a393e', '#151417', '#050506'] }, tongue: '#0a080b' });
 
 S.brown = elapid({ sci: 'Pseudonaja textilis', skull: true, cell: 0.9, tip: -0.25, length: 15, headLength: 0.68, r: 0.23, neck: 0.145, rows: 30, roughness: 0.32, relief: 0.46, headShape: { snoutW: 0.98, wide: 0.88, eye: [0.32, 1.08] },
   paint(x, w, h) { const b = brush(x, w, h, this), R = rng(6); b.base([[0, '#5d3d1f'], [0.9, '#6e4a27'], [1.5, '#957041'], [2.1, '#cdb27c'], [3.14, '#e2d1a4']]);

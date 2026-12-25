@@ -22,6 +22,11 @@ function meander(len, waves, omega, phase, bend = () => 0) {
 const lay = (pts, lift = () => 0) => { const n = pts.length - 1; for (let i = 0; i <= n; i++) { const p = pts[i], u = 1 - i / n; p.y = groundHeight(p.x, p.z) + sp.radius(u) * 0.84 + lift(u * L, p); } return pts; };
 const shift = (pts, ax, az, rot) => { const c = Math.cos(rot), s = Math.sin(rot); for (const p of pts) { const x = p.x * c + p.z * s, z = -p.x * s + p.z * c; p.x = x + ax; p.z = z + az; } return pts; };
 
+// threat display: the mouth opens fast, stays open with small movements, then closes
+const gapeAt = t => { const g = shot.gape; return g ? smooth(g[0], g[0] + 0.50, t) * (1 - smooth(g[1], g[1] + 0.8, t)) * (0.94 + 0.06 * Math.sin(t * 2.6)) : 0; };
+// a cobra comes up off the ground and spreads its hood
+const riseAt = t => shot.rise ? smooth(shot.rise[0], shot.rise[1], t) : 1, hoodAt = t => shot.rise ? 0.06 + 0.94 * smooth(shot.rise[0] + 0.35 * (shot.rise[1] - shot.rise[0]), shot.rise[1] + 0.35, t) : 1;
+
 // ---- body poses. Each returns the centreline for time t ----
 const POSE = {
   // tight resting coil, neck in an S, head on the outer loops (vipers)
@@ -48,15 +53,17 @@ const POSE = {
   crawl(t, o) {
     if (!POSE.track) { const run = L + 14, p = meander(run, run / (o.wave || L * 0.30), o.omega || 0.95, 0.4); const mid = p[Math.round((L + 4) / run * (p.length - 1))].clone(); for (const v of p) v.sub(mid); shift(p, 0, 0.3, o.rot || 0); for (const v of p) v.y = groundHeight(v.x, v.z); POSE.track = p; POSE.step = run / (p.length - 1); }
     const head = POSE.headAt = L + (o.from ?? 2.6) + t * (o.speed || 0.62);
-    return POSE.track.map((p, i) => { const d = Math.max(0, head - i * POSE.step), u = Math.min(1, d / L); return V(p.x, p.y + sp.radius(u) * 0.84 + (o.lift ?? 0.16) * smooth(hl * 2.6, hl * 0.6, d), p.z); });
+    return POSE.track.map((p, i) => { const d = Math.max(0, head - i * POSE.step), u = Math.min(1, d / L); return V(p.x, p.y + sp.radius(u) * 0.84 + (o.lift ?? 0.16) * smooth(hl * (o.neck || 2.6), hl * (o.neck ? 1.15 : 0.6), d), p.z); });
   },
   // front third off the ground, hood spread (cobras) or tall and slim (mamba)
   rear(t, o) {
-    const ht = o.height || L * 0.21, sw = 0.16 * Math.sin(t * 0.75) + 0.07 * Math.sin(t * 1.6), bob = 0.05 * Math.sin(t * 0.95), base = L - ht - hl * 1.9, p = meander(base, o.waves || 1.7, s => (o.omega || 1.75) * smooth(1.05, 0.75, s), o.phase ?? 0.6);
+    const gp = gapeAt(t), ht = (o.height || L * 0.21) * mix(0.60, 1, riseAt(t)), sw = 0.16 * Math.sin(t * 0.75) + 0.07 * Math.sin(t * 1.6), bob = 0.05 * Math.sin(t * 0.95), base = L - ht - hl * 1.9, p = meander(base, o.waves || 1.7, s => (o.omega || 1.75) * smooth(1.05, 0.75, s), o.phase ?? 0.6);
     const e = p[p.length - 1].clone(); for (const v of p) v.sub(e); shift(p, 0, 0, o.rot ?? -((o.face ?? 0.2) + 0.7)); const f = o.face ?? 0.2, F = [Math.cos(f), Math.sin(f)], S = [-F[1], F[0]], pts = [];
-    for (let i = 0; i < p.length - 1; i += 6) { const u = 1 - (i / (p.length - 1) * base) / L; p[i].y = groundHeight(p[i].x, p[i].z) + sp.radius(u) * 0.84; pts.push(p[i]); } if (pts.length && pts[pts.length - 1].length() < 0.35) pts.pop();
+    if (o.rise) for (let q = Math.floor((base - 0.45) / 0.3); q >= -1; q--) { // points at fixed distances from the lifted part, so nothing shimmers while it rises
+      const D = q === Math.floor((base - 0.45) / 0.3) ? base : 0.45 + 0.3 * (q + 1) - 0.0, w = (1 - D / base) * (p.length - 1), a = Math.max(0, Math.min(p.length - 2, Math.floor(w))), v = p[a].clone().lerp(p[a + 1], w - a); v.y = groundHeight(v.x, v.z) + sp.radius(1 - (base - D) / L) * 0.84; pts.push(v); }
+    else for (let i = 0; i < p.length - 1; i += 6) { const u = 1 - (i / (p.length - 1) * base) / L; p[i].y = groundHeight(p[i].x, p[i].z) + sp.radius(u) * 0.84; pts.push(p[i]); } if (!o.rise && pts.length && pts[pts.length - 1].length() < 0.35) pts.pop();
     const g = groundHeight(0, 0) + rm, at = (a, b, y) => V(F[0] * a + S[0] * b, g + y, F[1] * a + S[1] * b), k = ht;
-    pts.push(at(0.16, 0, 0.02), at(0.62, sw * 0.1, k * 0.15), at(0.72, sw * 0.35, k * 0.40), at(0.42, sw * 0.7, k * 0.68), at(0.22, sw * 0.95, k * 0.90 + bob * 0.5), at(0.36 + hl * 0.12, sw * 1.05, k * 1.05 + bob), at(0.42 + hl * 0.62, sw * 1.12, k * 1.075 + bob), at(0.42 + hl * 1.2, sw * 1.2, k * 1.04 + bob));
+    pts.push(at(0.16, 0, 0.02), at(0.62, sw * 0.1, k * 0.15), at(0.72, sw * 0.35, k * 0.40), at(0.42, sw * 0.7, k * 0.68), at(0.22, sw * 0.95, k * 0.90 + bob * 0.5), at(0.36 + hl * 0.12, sw * 1.05, k * 1.05 + bob), at(0.42 + hl * 0.62, sw * 1.12, k * 1.075 + bob + 0.10 * gp), at(0.42 + hl * 1.2, sw * 1.2, k * 1.04 + bob + 0.36 * gp));
     return spline(pts, 0.035);
   },
   // swimming: a wave runs down the body, which grows toward the tail
@@ -92,7 +99,7 @@ const flick = t => { const R = [0.9, 3.1, 5.4, 7.7, 9.8, 12.2, 14.5]; for (const
 const dq = V(0, 0, 0);
 window.renderFrame = t => {
   const k = t / END, e = mix(k, ease(k), 0.5), p = pose(t), breath = 0.5 + 0.5 * Math.sin(t * 1.9), still = shot.pose === 'swim' || shot.pose === 'branch';
-  snake.pose(p, { breath: breath * (sp.hood ? 0.4 : 1), flick: flick(t), hood: shot.hood ? shot.hood * (0.96 + 0.04 * Math.sin(t * 1.3)) : 0, headAt: shot.pose === 'crawl' ? POSE.headAt : undefined, ground: still ? undefined : groundHeight, shake: Math.sin(t * 190) * (0.7 + 0.3 * Math.sin(t * 3)) });
+  snake.pose(p, { breath: breath * (sp.hood ? 0.4 : 1), flick: gapeAt(t) > 0.01 ? { out: 0 } : flick(t), gape: gapeAt(t), slide: shot.rub ? s => 0.15 * Math.sin(t * 4.6 - s * 1.0) * smooth(hl * 1.4, hl * 3, s) * smooth(L, L * 0.86, s) : undefined, hood: shot.gape ? gapeAt(t) : shot.hood ? shot.hood * hoodAt(t) * (0.96 + 0.04 * Math.sin(t * 1.3)) : 0, headAt: shot.pose === 'crawl' ? POSE.headAt : undefined, ground: still ? undefined : groundHeight, shake: Math.sin(t * 190) * (0.7 + 0.3 * Math.sin(t * 3)) });
   if (window.D?.onlyPose) return;
   const h = snake.frames[60].p, C = shot.cam, a = C.p0, b = C.p1 || a, follow = C.follow ?? 0; cam.fov = mix(C.fov, C.fov1 || C.fov, e);
   if (C.head) { cam.position.set(h.x + mix(a[0], b[0], e), h.y + mix(a[1], b[1], e), h.z + mix(a[2], b[2], e)); dq.set(h.x + C.t0[0], h.y + C.t0[1], h.z + C.t0[2]); const g = groundHeight(cam.position.x, cam.position.z) + 0.22; if (cam.position.y < g) cam.position.y = g; }

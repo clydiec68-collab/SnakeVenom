@@ -107,7 +107,7 @@ function headRelief(spec, point) {
   return tex;
 }
 
-const HEAD_RINGS = 132, SEG = 96;
+const HEAD_RINGS = 132, SEG = 96, UP = 27, LIP = 0.010; // UP: columns from the crown down to the upper lip, on snakes that can open the mouth
 
 export class Snake {
   constructor(spec) {
@@ -124,19 +124,26 @@ export class Snake {
     this.buildHeadShape();
     let k = 0;
     for (let i = 0; i <= R; i++) for (let j = 0; j <= SEG; j++, k++) {
-      const v = j / SEG * 2 - 1;
+      const v = i <= HEAD_RINGS ? this.angle(i, j) / Math.PI : j / SEG * 2 - 1;
       this.data.set([this.s[i] / L, v, this.phase[i], i <= HEAD_RINGS ? this.s[i] / hl : 1 + (this.s[i] - hl) / hl], k * 4);
     }
-    const idx = new Uint32Array(R * SEG * 6); k = 0;
-    for (let i = 0; i < R; i++) for (let j = 0; j < SEG; j++) { const a = i * (SEG + 1) + j, b = a + SEG + 1; idx.set([a, b, a + 1, b, b + 1, a + 1], k); k += 6; }
+    const idx = new Uint32Array(R * SEG * 6), slit = (i, j) => spec.gape && this.s[i + 1] <= spec.head.mouthEnd * hl && (j === SEG / 2 + UP || j === SEG / 2 - UP - 1); k = 0;
+    for (let i = 0; i < R; i++) for (let j = 0; j < SEG; j++) { if (slit(i, j)) continue; const a = i * (SEG + 1) + j, b = a + SEG + 1; idx.set([a, b, a + 1, b, b + 1, a + 1], k); k += 6; }
     const g = this.geo = new THREE.BufferGeometry();
     const dyn = (n, a, s) => { const b = new THREE.BufferAttribute(a, s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); };
     dyn('position', this.pos, 3); dyn('normal', this.nor, 3); dyn('aTan', this.tan, 4); dyn('aMet', this.met, 2);
     g.setAttribute('aData', new THREE.BufferAttribute(this.data, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
     this.skin = new THREE.Mesh(g, this.material()); this.skin.castShadow = this.skin.receiveShadow = true; this.skin.frustumCulled = false;
     this.group.add(this.skin);
-    this.buildEyes(); this.buildTongue(); if (spec.rattle) this.buildRattle();
+    this.buildEyes(); this.buildTongue(); if (spec.rattle) this.buildRattle(); if (spec.gape) this.buildMouth();
     this.frames = Array.from({ length: R + 1 }, () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), n: new THREE.Vector3(), b: new THREE.Vector3() }));
+  }
+
+  // the angle round the body of column j on ring i. A snake that can gape has two columns that follow its lips
+  angle(i, j) {
+    const c = j - SEG / 2, even = c / (SEG / 2) * Math.PI, h = this.spec.head, t = this.s[i] / this.spec.headLength; if (!this.spec.gape || t >= 1) return even;
+    const a = Math.abs(c), m = h.mouth(Math.min(t, h.mouthEnd)), warp = a <= UP ? (m - LIP) * a / UP : m + LIP + (Math.PI - m - LIP) * (a - UP - 1) / (SEG / 2 - UP - 1);
+    return Math.sign(c) * (warp + (Math.abs(even) - warp) * smooth(h.mouthEnd + 0.05, 0.98, t));
   }
 
   // cross-section offsets (side, up) for every head vertex, in rest pose
@@ -157,7 +164,7 @@ export class Snake {
       return [x + (Math.sin(th) * neck - x) * join, y + (Math.cos(th) * neck - y) * join];
     };
     let k = 0;
-    for (let i = 0; i <= HEAD_RINGS; i++) for (let j = 0; j <= SEG; j++, k++) { const [x, y] = at(this.s[i] / hl, (j / SEG * 2 - 1) * Math.PI); this.hx[k] = x; this.hy[k] = y; }
+    for (let i = 0; i <= HEAD_RINGS; i++) for (let j = 0; j <= SEG; j++, k++) { const [x, y] = at(this.s[i] / hl, this.angle(i, j)); this.hx[k] = x; this.hy[k] = y; }
   }
 
   material() {
@@ -247,7 +254,7 @@ export class Snake {
     const head = opts.headAt ?? cum[n - 1], F = this.frames, R = this.R;
     let c = n - 2;
     for (let i = 0; i <= R; i++) {
-      const at = Math.max(0, head - this.s[i]); while (c > 0 && cum[c] > at) c--;
+      const at = clamp(head - this.s[i] + (opts.slide ? opts.slide(this.s[i]) : 0), 0, cum[n - 1]); while (c > 0 && cum[c] > at) c--;
       F[i].p.lerpVectors(path[c], path[c + 1], clamp((at - cum[c]) / Math.max(1e-6, cum[c + 1] - cum[c])));
     }
     if (S.skull) { // a rigid skull: straight from the snout to the jaw corner, easing into the neck behind it
@@ -263,6 +270,7 @@ export class Snake {
       if (w > 0.5) { up.divideScalar(w); if (up.dot(prev) > 0) prev.lerp(up, 0.25 * smooth(0.5, 0.95, w)).normalize(); }
       f.n.copy(prev).addScaledVector(f.t, -prev.dot(f.t)).normalize(); f.b.crossVectors(f.t, f.n); prev.copy(f.n);
     }
+    const phi = S.gape ? (opts.gape || 0) * S.gape : 0, J = phi ? this.jaw : null; this.phi = phi;
     const P = this.pos, W = SEG + 1, br = opts.breath || 0, ground = opts.ground; let k = 0;
     for (let i = 0; i <= R; i++) {
       const f = F[i], u = this.s[i] / L, onHead = i <= HEAD_RINGS;
@@ -270,15 +278,15 @@ export class Snake {
       const tl = S.paddle ? smooth(S.paddle.from, S.paddle.from + 0.05, u) : 0;
       const swell = 1 + 0.075 * br * smooth(0.10, 0.22, u) * smooth(0.62, 0.42, u);
       for (let j = 0; j <= SEG; j++, k++) {
-        let x, y;
-        if (onHead) { x = this.hx[k]; y = this.hy[k]; } else {
+        let x, y, z = 0;
+        if (onHead) { x = this.hx[k]; y = this.hy[k]; if (J && Math.abs(j - SEG / 2) > UP) { const a = J.s - this.s[i], w = phi * smooth(-0.34 * S.headLength, 0.02 * S.headLength, a), dy = y - J.y; z = a * Math.cos(w) + dy * Math.sin(w) - a; y = J.y + dy * Math.cos(w) - a * Math.sin(w); } } else {
           const th = (j / SEG * 2 - 1) * Math.PI, r = this.rad[i];
           const j0 = smooth(S.headLength, S.headLength * 1.7, this.s[i]); x = Math.sin(th) * r * (1 + ((S.flat || 1.06) - 1) * j0) * swell; y = Math.cos(th) * r * (1 - (Math.cos(th) > 0 ? 0.04 : 0.14) * j0) * swell;
           if (S.ridge) y += r * S.ridge * gauss(th, 0.3);
           if (spread) { const e = Math.abs(Math.sin(th)); x *= 1 + spread * (hd.width - 1); y = y * (1 - 0.45 * spread) - spread * r * hd.cup * e * e; }
           if (tl) { x *= 1 - 0.72 * tl; y *= 1 + (S.paddle.height - 1) * tl; }
         }
-        let px = f.p.x + f.b.x * x + f.n.x * y, py = f.p.y + f.b.y * x + f.n.y * y, pz = f.p.z + f.b.z * x + f.n.z * y;
+        let px = f.p.x + f.b.x * x + f.n.x * y + f.t.x * z, py = f.p.y + f.b.y * x + f.n.y * y + f.t.y * z, pz = f.p.z + f.b.z * x + f.n.z * y + f.t.z * z;
         if (ground) { const g = ground(px, pz) - 0.01; if (py < g + 0.05) { const d = g + 0.05 - py; py = g + 0.05 * Math.exp(-d / 0.05); px += f.b.x * Math.sign(x) * Math.min(d, 0.12) * 0.35; pz += f.b.z * Math.sign(x) * Math.min(d, 0.12) * 0.35; } }
         P[k * 3] = px; P[k * 3 + 1] = py; P[k * 3 + 2] = pz;
       }
@@ -288,7 +296,8 @@ export class Snake {
     for (let i = 0; i <= R; i++) {
       const i0 = Math.max(0, i - 1), i1 = Math.min(R, i + 1), dph = Math.max(1e-5, this.phase[i1] - this.phase[i0]), perU = (this.s[i1] - this.s[i0]) / L / dph;
       for (let j = 0; j <= SEG; j++, k++) {
-        const jl = j === 0 ? SEG - 1 : j - 1, jr = j === SEG ? 1 : j + 1;
+        let jl = j === 0 ? SEG - 1 : j - 1, jr = j === SEG ? 1 : j + 1;
+        if (S.gape && this.s[i] < S.head.mouthEnd * S.headLength) { const c = j - SEG / 2; if (c === UP || c === -UP - 1) jr = j; if (c === UP + 1 || c === -UP) jl = j; } // the two lips are separate edges
         const a = (i0 * W + j) * 3, b = (i1 * W + j) * 3, l = (i * W + jl) * 3, r = (i * W + jr) * 3;
         const tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2], sx = P[r] - P[l], sy = P[r + 1] - P[l + 1], sz = P[r + 2] - P[l + 2];
         let nx = sz * ty - sy * tz, ny = sx * tz - sz * tx, nz = sy * tx - sx * ty; const q = Math.hypot(nx, ny, nz);
@@ -299,7 +308,45 @@ export class Snake {
     }
     const f0 = F[2]; for (let j = 0; j <= SEG; j++) { N[j * 3] = f0.t.x; N[j * 3 + 1] = f0.t.y; N[j * 3 + 2] = f0.t.z; }
     for (const a of ['position', 'normal', 'aTan', 'aMet']) this.geo.attributes[a].needsUpdate = true;
-    this.placeEyes(opts); this.placeTongue(opts.flick || { out: 0 }); if (this.rattle) this.placeRattle(opts.shake || 0);
+    this.placeEyes(opts); this.placeTongue(opts.flick || { out: 0 }); if (this.rattle) this.placeRattle(opts.shake || 0); if (this.mouth) this.placeMouth();
+  }
+
+  // ---- the inside of the mouth: palate, floor, cheeks, short front fangs, windpipe ----
+  buildMouth() {
+    const S = this.spec, hl = S.headLength, end = S.head.mouthEnd, W = SEG + 1, rings = []; for (let i = 1; this.s[i] <= end * hl; i += i < 40 ? 3 : 2) rings.push(i); let last = 0; while (this.s[last + 1] <= end * hl) last++; if (rings[rings.length - 1] !== last) rings.push(last);
+    this.jaw = { s: (end + 0.015) * hl, y: this.headPoint(end, S.head.mouth(end))[1] };
+    const Q = 56, T = 8, n = rings.length + T, C = 10, K = 12, count = 2 * n * (Q + 1) + 2 * (C + 1) * (K + 1), idx = [], col = new Float32Array(count * 3), M = this.mouth = { rings, Q, T, n, C, K, pos: new Float32Array(count * 3) };
+    const c0 = new THREE.Color(S.mouthEdge || '#5a5654'), c1 = new THREE.Color(S.mouthInside || '#1c1b20'), c2 = new THREE.Color('#030304'), c = new THREE.Color(); let k = 0;
+    for (let f = 0; f < 2; f++) for (let a = 0; a < n; a++) for (let b = 0; b <= Q; b++, k++) { const q = Math.abs(b / Q * 2 - 1), rim = smooth(0.95, 1, q); c.copy(c1).lerp(c0, rim * 0.7).multiplyScalar(0.90 + 0.20 * Math.sin(b * 1.9 + a * 0.6) * Math.sin(a * 1.3)).lerp(c2, smooth(rings.length * 0.72, n - 3, a) * 0.92); col.set([c.r, c.g, c.b], k * 3); if (a < n - 1 && b < Q) { const o = k, d = k + Q + 1; idx.push(o, d, o + 1, d, d + 1, o + 1); } }
+    for (let f = 0; f < 2; f++) for (let a = 0; a <= C; a++) for (let b = 0; b <= K; b++, k++) { c.copy(c1).lerp(c0, 0.25); col.set([c.r, c.g, c.b], k * 3); if (a < C && b < K) { const o = k, d = k + K + 1; idx.push(o, d, o + 1, d, d + 1, o + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
+    M.mesh = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.60, specularIntensity: 0.45, clearcoat: 0.22, clearcoatRoughness: 0.34, envMapIntensity: 0.28, side: THREE.DoubleSide })); M.mesh.frustumCulled = false; M.mesh.receiveShadow = true; this.group.add(M.mesh);
+    const prof = []; for (let i = 0; i <= 10; i++) prof.push(new THREE.Vector2(hl * 0.0095 * Math.pow(1 - i / 10, 0.75) + 0.0003, i / 10 * hl * 0.060)); const fang = new THREE.LatheGeometry(prof, 14), sheath = new THREE.SphereGeometry(hl * 0.024, 18, 12); sheath.scale(0.80, 0.95, 1.9);
+    const ivory = new THREE.MeshPhysicalMaterial({ color: '#e9e0cc', roughness: 0.25, clearcoat: 0.8, side: THREE.DoubleSide }), flesh = new THREE.MeshPhysicalMaterial({ color: S.mouthInside || '#17171d', roughness: 0.6, clearcoat: 0.2, envMapIntensity: 0.28 });
+    M.fangs = [-1, 1].map(side => { const g = new THREE.Group(); g.add(new THREE.Mesh(fang, ivory), new THREE.Mesh(sheath, flesh)); g.userData.side = side; this.group.add(g); return g; });
+    const tube = new THREE.CylinderGeometry(hl * 0.022, hl * 0.036, hl * 0.17, 18, 1, true); M.pipe = new THREE.Group(); const hole = new THREE.Mesh(new THREE.CircleGeometry(hl * 0.019, 18), new THREE.MeshBasicMaterial({ color: '#020203' })); hole.position.y = hl * 0.0855; hole.rotation.x = -Math.PI / 2; const rim = new THREE.Mesh(new THREE.TorusGeometry(hl * 0.0215, hl * 0.0055, 8, 20), new THREE.MeshPhysicalMaterial({ color: '#3a3338', roughness: 0.6, clearcoat: 0.2, envMapIntensity: 0.3 })); rim.position.y = hl * 0.085; rim.rotation.x = Math.PI / 2; M.pipe.add(new THREE.Mesh(tube, flesh), hole, rim); this.group.add(M.pipe);
+  }
+
+  placeMouth() {
+    const M = this.mouth, S = this.spec, hl = S.headLength, W = SEG + 1, P = this.pos, O = M.pos, H = SEG / 2, phi = this.phi, { rings, Q, T, n, C, K } = M, at = (i, j, v) => v.fromArray(P, (i * W + j) * 3), A = new THREE.Vector3(), B = new THREE.Vector3(), v = new THREE.Vector3(), up = new THREE.Vector3(), dn = new THREE.Vector3(), fw = new THREE.Vector3(); let k = 0;
+    const put = () => { O[k++] = v.x; O[k++] = v.y; O[k++] = v.z; }, last = rings[rings.length - 1], F = this.frames, fe = F[last];
+    dn.copy(fe.n).multiplyScalar(-Math.cos(phi)).addScaledVector(fe.t, -Math.sin(phi)); fw.copy(fe.t).multiplyScalar(Math.cos(phi)).addScaledVector(fe.n, -Math.sin(phi)); up.copy(fe.n);
+    const throat = fe.p.clone().addScaledVector(fe.t, -0.20 * hl).addScaledVector(fe.n, this.jaw.y * 0.9);
+    for (let f = 0; f < 2; f++) for (let a = 0; a < n; a++) {
+      const i = rings[Math.min(a, rings.length - 1)], back = a < rings.length ? 0 : (a - rings.length + 1) / T, c = f ? UP + 1 : UP, t = this.s[i] / hl; at(i, H - c, A); at(i, H + c, B);
+      const room = f ? Math.abs(this.hy[i * W + SEG] - this.hy[i * W + H + c]) : Math.abs(this.hy[i * W + H] - this.hy[i * W + H + c]);
+      for (let b = 0; b <= Q; b++) { const q = b / Q * 2 - 1, w = Math.abs(q), on = smooth(0.03, 0.16, t), gum = Math.exp(-Math.pow((w - 0.86) / 0.055, 2)), pleat = 0.018 * Math.sin(w * 46) * (1 - smooth(0.62, 0.75, w));
+        // lip, gum ridge, then the hollow of the mouth with soft lengthwise pleats
+        const cup = (1 - smooth(0.46, 0.84, w)) * (f ? 0.46 : 0.62) - 0.15 * gum + pleat - (f ? 0.10 * Math.exp(-q * q / 0.03) * smooth(0.12, 0.3, t) : 0.07 * Math.exp(-q * q / 0.010) + 0.10 * Math.exp(-Math.pow((w - 0.44) / 0.09, 2)));
+        v.lerpVectors(A, B, b / Q).addScaledVector(f ? dn : up, room * cup * on); if (back) v.lerp(throat, Math.pow(back, 1.2)); put(); }
+    }
+    // stretched skin in the corner of the mouth
+    const near = tt => { let i = 1; while (this.s[i + 1] <= tt * hl) i++; return Math.min(i, last); };
+    for (let f = 0; f < 2; f++) { const sd = f ? 1 : -1; for (let a = 0; a <= C; a++) for (let b = 0; b <= K; b++) { const c = b / K, i = near(S.head.mouthEnd - 0.26 * a / C * (0.22 + 0.78 * Math.pow(Math.abs(2 * c - 1), 1.6))); at(i, H + sd * UP, A); at(i, H + sd * (UP + 1), B); v.lerpVectors(A, B, c).addScaledVector(fe.b, -sd * hl * 0.05 * Math.sin(Math.PI * c) * Math.min(1, phi)); put(); } }
+    M.mesh.geometry.attributes.position.needsUpdate = true; M.mesh.geometry.computeVertexNormals();
+    const open = phi > 0.06, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), m4 = new THREE.Matrix4(); M.pipe.visible = open; const fi = near(0.115), pi = near(0.30);
+    for (const g of M.fangs) { g.visible = open; const sd = g.userData.side; at(fi, H - UP, A); at(fi, H + UP, B); v.lerpVectors(A, B, 0.5 + sd * 0.30).addScaledVector(fe.n, hl * 0.020); g.position.copy(v); Y.copy(fe.n).negate().addScaledVector(fe.t, -0.28).normalize(); X.copy(fe.b); Z.crossVectors(X, Y); g.quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z)); }
+    at(pi, H - UP - 1, A); at(pi, H + UP + 1, B); v.lerpVectors(A, B, 0.5).addScaledVector(dn, hl * 0.052); M.pipe.position.copy(v); Y.copy(fw); X.copy(fe.b); Z.crossVectors(X, Y); M.pipe.quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z));
   }
 
   ringAt(t) { const s = t * this.spec.headLength; let i = 0; while (i < HEAD_RINGS && this.s[i] < s) i++; return this.frames[i]; }
